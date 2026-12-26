@@ -48,6 +48,34 @@ int main(int argc, char** argv) {
             printf("Erneut geoeffnet: %s\n", w.findChild<QDialog*>("news") ? "FEHLER" : "nein");
             continue;
         }
+        if (id == "report") {
+            const auto add = [&](const char* stats, int ago) { qint64 n = 0; const auto t = QDateTime::currentDateTime().addSecs(-ago);
+                app.db.exec("INSERT INTO game_sessions(game,started,ended,boosted,stats,series) VALUES(?,?,?,?,?,?)", {"Testspiel", t.toMSecsSinceEpoch(), t.addSecs(1500).toMSecsSinceEpoch(), 1, stats, "[[0,240,4.1,40,60,70,30,null,70]]"}, &n); return n; };
+            add(R"({"frames":300000,"avgFps":214.2,"avgMs":4.7,"low1":121,"low01":80,"stutters":60,"cpu":41,"gpu":55,"ram":70,"gpuTempMax":74})", 90000);
+            const auto n = add(R"({"frames":360000,"avgFps":241.7,"avgMs":4.1,"low1":150,"low01":90,"stutters":35,"cpu":44,"gpu":63,"ram":71,"gpuTempMax":77})", 2000);
+            w.open("monitor");
+            ui::showReport(&w, app, n);
+            wait(500);
+            if (auto* d = w.findChild<QDialog*>("report")) { d->grab().save(args[1] + "/report.png"); d->close(); }
+            continue;
+        }
+        if (id == "overlay") {   // kurz echt anzeigen: darf weder Fokus noch Mausklicks nehmen
+            ui::Overlay o(app);
+            o.setRows({{"FPS", "241", ui::color::text}, {"CPU", "45 %", ui::color::text}, {"GPU", "63 %", ui::color::text}, {"GPU-Temp.", "! 87 °C", ui::color::critical}, {"RAM", "71 %", ui::color::text}});
+            const HWND before = GetForegroundWindow();
+            for (int c = 0; c < 4; ++c) {
+                o.placeOver(before, c);
+                RECT r{};
+                GetWindowRect(HWND(o.winId()), &r);
+                printf("Ecke %d: %ld,%ld bis %ld,%ld\n", c, r.left, r.top, r.right, r.bottom);
+            }
+            const auto ex = GetWindowLongPtrW(HWND(o.winId()), GWL_EXSTYLE);
+            printf("Topmost %d, durchlaessig %d, ohne Fokus %d, Vordergrund gleich %d\n", !!(ex & WS_EX_TOPMOST), !!(ex & WS_EX_TRANSPARENT), !!(ex & WS_EX_NOACTIVATE), before == GetForegroundWindow());
+            o.grab().save(args[1] + "/overlay.png");
+            wait(700);
+            printf("Ohne Spiel sichtbar: %d\n", o.isVisible());
+            continue;
+        }
         if (id == "game") {   // Testprozess als Spiel: Knopf, Abfrage und aktiver Boost. Das Energieprofil bleibt unberuehrt.
             const QString exe = data.path() + "/titantestgame.exe";
             QFile::copy("C:/Windows/System32/PING.EXE", exe);

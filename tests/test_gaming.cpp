@@ -79,7 +79,7 @@ private slots:
         for (const auto& x : app.library.detect())
             if (GameLibrary::findProcess(x, running)) QSKIP(qPrintable(x.name + " laeuft gerade."));
         QVERIFY(app.library.addManual("Testspiel", game));
-        QSignalSpy started(&app.gaming, &GamingOptimizer::gameStarted), ended(&app.gaming, &GamingOptimizer::gameEnded), saved(&app, &Application::sessionSaved);
+        QSignalSpy started(&app.gaming, &GamingOptimizer::gameStarted), ended(&app.gaming, &GamingOptimizer::gameEnded), saved(&app, &Application::sessionSaved), report(&app, &Application::gameReport);
 
         QProcess g, b;
         const auto stop = qScopeGuard([&] { g.kill(); b.kill(); g.waitForFinished(); b.waitForFinished(); });
@@ -104,6 +104,7 @@ private slots:
         QCOMPARE(priority(b), normal);
         QVERIFY(app.backup.active().isEmpty());
         QCOMPARE(saved.count(), 1);
+        QVERIFY(report.count() == 1 && report[0][0] == saved[0][0]);
         const auto s = app.recorder.load(saved[0][0].toLongLong());
         QVERIFY(s && s->boosted && s->game == "Testspiel" && s->series.size() >= 10);
         QVERIFY(s->avgCpu && !s->frames);   // ping zeichnet nichts, also gibt es keine erfundenen FPS

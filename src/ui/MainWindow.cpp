@@ -9,7 +9,7 @@ void showNews(QWidget* parent, const QString& lastSeen);
 
 unsigned MainWindow::activateMessage() { static const UINT m = RegisterWindowMessageW(L"TitanBoostActivate"); return m; }
 
-MainWindow::MainWindow(Application& a) : m_app(a) {
+MainWindow::MainWindow(Application& a) : m_app(a), m_overlay(a) {
     setWindowTitle("TITAN BOOST " TITAN_VERSION);
     const QIcon icon(":/assets/titanboost.png");
     setWindowIcon(icon);
@@ -121,14 +121,22 @@ MainWindow::MainWindow(Application& a) : m_app(a) {
     connect(&a.gaming, &GamingOptimizer::gameStarted, this, [this](const QString& name, quint32, bool boosted) {
         refreshGame();
         if (boosted) return;
-        m_messageKind = MessageBoost;
-        m_tray.showMessage(name + " erkannt", "Klicke hier, um den Boost zu starten.", m_tray.icon());
+        tell(name + " erkannt", "Klicke hier, um den Boost zu starten.", [this] { startGameBoost(); });
     });
     connect(&a.gaming, &GamingOptimizer::gameEnded, this, &MainWindow::refreshGame);
     connect(&a.gaming, &GamingOptimizer::boostChanged, this, &MainWindow::refreshGame);
     connect(&a.meter, &BoostMeter::finished, this, [this] {
-        m_messageKind = MessageGaming;
-        m_tray.showMessage("Boost-Messung fertig", m_app.meter.text(), m_tray.icon());
+        tell("Boost-Messung fertig", m_app.meter.text(), [this] { showAndRaise(); open("gaming"); });
+    });
+    connect(&a, &Application::gameReport, this, [this](qint64 id) {
+        if (!m_app.settings.gameReport()) return;
+        const auto s = m_app.recorder.load(id);
+        if (!s || s->started.secsTo(s->ended) < 60) return;
+        tell("Spielbericht: " + s->game, formatDuration(quint64(s->started.secsTo(s->ended))) + " gespielt" + (s->frames ? QString(", im Schnitt %1 FPS").arg(s->frames->avgFps, 0, 'f', 0) : QString()) + ". Klicke hier für den Bericht.",
+             [this, id] { showAndRaise(); open("monitor"); showReport(this, m_app, id); });
+    });
+    connect(&a, &Application::gpuHot, this, [this](double c) {
+        tell("Grafikkarte ist heiß", QString("%1 °C seit mindestens 10 Sekunden. Prüfe Lüfter und Staub oder begrenze die FPS im Spiel.").arg(c, 0, 'f', 0), [this] { showAndRaise(); open("gpu"); });
     });
     connect(&a.updater, &Updater::changed, this, [this] {
         const auto& u = m_app.updater;
@@ -139,15 +147,9 @@ MainWindow::MainWindow(Application& a) : m_app(a) {
         if (u.state() == Updater::Available && !u.message().isEmpty()) notify(this, "Update nicht installiert", u.message());
     });
     connect(&a.updater, &Updater::found, this, [this](const QString& v) {
-        m_messageKind = MessageUpdate;
-        m_tray.showMessage("Neues Update", "TITAN BOOST " + v + " ist da. Klicke hier, um es zu installieren.", m_tray.icon());
+        tell("Neues Update", "TITAN BOOST " + v + " ist da. Klicke hier, um es zu installieren.", [this] { showAndRaise(); showUpdate(); });
     });
-    connect(&m_tray, &QSystemTrayIcon::messageClicked, this, [this] {
-        if (m_messageKind == MessageBoost) { startGameBoost(); return; }
-        showAndRaise();
-        if (m_messageKind == MessageGaming) open("gaming");
-        else showUpdate();
-    });
+    connect(&m_tray, &QSystemTrayIcon::messageClicked, this, [this] { if (const auto f = m_onMessage) f(); });
     connect(&a.updater, &Updater::quitRequested, this, [this] { m_quit = true; close(); QCoreApplication::quit(); });
     open("dashboard");
 
@@ -206,6 +208,11 @@ void MainWindow::startGameBoost() {
     g.boostNow();
 }
 
+void MainWindow::tell(const QString& title, const QString& text, std::function<void()> click) {
+    m_onMessage = std::move(click);
+    m_tray.showMessage(title, text, m_tray.icon());
+}
+
 void MainWindow::showUpdate() {
     const auto& u = m_app.updater;
     if (!u.available() || u.state() != Updater::Available) return;
@@ -219,6 +226,7 @@ void MainWindow::showUpdate() {
 
 void MainWindow::onSample(const SystemSnapshot& s, const std::vector<float>& frames) {
     for (auto* p : std::as_const(m_pages)) p->onSample(s, frames);
+    m_overlay.onSample(s, frames);
     const auto* g = s.mainGpu();
     QString t = "CPU " + percent(s.cpu.load) + "    GPU " + percent(g ? g->load : std::nullopt) + "    RAM " + percent(s.ram.load);
     if (g && g->tempC) t += "    GPU " + value(g->tempC, "°C");

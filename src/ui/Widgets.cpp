@@ -385,6 +385,19 @@ void clearLayout(QLayout* l) {
         delete it;
     }
 }
+QWidget* option(const QString& title, const QString& detail, QWidget* control) {
+    auto* w = new QWidget;
+    auto* h = new QHBoxLayout(w);
+    h->setContentsMargins(0, 4, 0, 4);
+    h->setSpacing(16);
+    auto* v = new QVBoxLayout;
+    v->setSpacing(2);
+    v->addWidget(label(title, nullptr, true));
+    v->addWidget(label(detail, "muted", true));
+    h->addLayout(v, 1);
+    h->addWidget(control);
+    return w;
+}
 bool confirm(QWidget* parent, const QString& title, const QString& text, const QString& yes) {
     QMessageBox b(QMessageBox::NoIcon, title, text, QMessageBox::NoButton, parent);
     b.setTextFormat(Qt::PlainText);

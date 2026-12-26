@@ -14,6 +14,11 @@ public:
     /// Version, deren Neuheiten zuletzt gezeigt wurden.
     QString newsSeen() const;                   void setNewsSeen(const QString& version);
     bool checkUpdates() const;                  void setCheckUpdates(bool on);
+    bool overlay() const;                       void setOverlay(bool on);
+    int overlayCorner() const;                  void setOverlayCorner(int corner);
+    bool gameReport() const;                    void setGameReport(bool on);
+    bool tempWarning() const;                   void setTempWarning(bool on);
+    int tempLimit() const;                      void setTempLimit(int celsius);
     QString pingTarget() const;                 void setPingTarget(const QString& host);
     bool autoGameBoost() const;                 void setAutoGameBoost(bool on);
     /// Wurde schon gefragt, ob der Boost kuenftig automatisch starten soll?

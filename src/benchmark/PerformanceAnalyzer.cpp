@@ -23,6 +23,23 @@ FrameStats computeFrameStats(std::vector<float> f) {
     return s;
 }
 
+quint64 countStutters(const std::vector<float>& frames) {
+    quint64 n = 0;
+    double usual = 0;
+    int seen = 0, streak = 0;
+    for (const float t : frames) {
+        if (!(t > 0) || t > 1000) continue;
+        const bool spike = seen >= 30 && t >= 2.5 * usual && t - usual >= 10;
+        streak = spike ? streak + 1 : 0;
+        n += spike && streak <= 3;
+        if (streak > 10) { usual = t; streak = 0; continue; }   // die Bildrate hat sich dauerhaft geaendert, das ist kein Ruckeln
+        const double v = spike ? std::min<double>(t, 1.5 * usual) : t;   // ein Ausreisser soll den Mittelwert kaum verschieben
+        usual = seen ? usual + (v - usual) / std::min(seen + 1, 60) : v;
+        ++seen;
+    }
+    return n;
+}
+
 namespace {
 QJsonValue num(const std::optional<double>& v) { return v ? QJsonValue(qRound(*v * 100) / 100.0) : QJsonValue(); }
 std::optional<double> opt(const QJsonValue& v) { return v.isDouble() ? std::optional(v.toDouble()) : std::nullopt; }
@@ -72,6 +89,7 @@ qint64 SessionRecorder::finish() {
     if (m_session.started.secsTo(m_session.ended) < 10 || m_session.series.empty()) return 0;
     QJsonObject stats;
     if (!m_frames.empty()) {
+        stats["stutters"] = double(countStutters(m_frames));
         const auto f = computeFrameStats(std::move(m_frames));
         stats["frames"] = double(f.frames);
         stats["avgFps"] = f.avgFps;
@@ -113,6 +131,7 @@ GameSession SessionRecorder::fromRow(const QVariantMap& r, bool withSeries) cons
     const auto o = QJsonDocument::fromJson(r["stats"].toString().toUtf8()).object();
     if (o.contains("avgFps"))
         s.frames = FrameStats{quint64(o["frames"].toDouble()), o["avgFps"].toDouble(), o["avgMs"].toDouble(), o["low1"].toDouble(), o["low01"].toDouble()};
+    if (o.contains("stutters")) s.stutters = quint64(o["stutters"].toDouble());
     s.avgCpu = opt(o["cpu"]);
     s.avgGpu = opt(o["gpu"]);
     s.avgRam = opt(o["ram"]);
@@ -133,6 +152,11 @@ QList<GameSession> SessionRecorder::list(bool withSeries) {
 std::optional<GameSession> SessionRecorder::load(qint64 id) {
     const auto rows = m_db.query("SELECT * FROM game_sessions WHERE id=?", {id});
     return rows.isEmpty() ? std::nullopt : std::optional(fromRow(rows.first(), true));
+}
+std::optional<GameSession> SessionRecorder::previous(const GameSession& s) {
+    for (const auto& r : m_db.query("SELECT id,game,started,ended,boosted,stats FROM game_sessions WHERE game=? AND id<? ORDER BY id DESC LIMIT 20", {s.game, s.id}))
+        if (auto p = fromRow(r, false); p.frames) return p;
+    return std::nullopt;
 }
 void SessionRecorder::remove(qint64 id) { m_db.exec("DELETE FROM game_sessions WHERE id=?", {id}); }
 } // namespace titan

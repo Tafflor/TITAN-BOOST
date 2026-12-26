@@ -14,6 +14,8 @@ namespace titan::ui {
 
 QLabel* label(const QString& text, const char* style = nullptr, bool wrap = false);
 QPushButton* button(const QString& text, const char* style = nullptr);
+/// Zeile mit Titel, Erklaerung und Bedienelement rechts.
+QWidget* option(const QString& title, const QString& detail, QWidget* control);
 QString percent(const std::optional<double>& v);
 QString value(const std::optional<double>& v, const QString& unit, int decimals = 0);
 

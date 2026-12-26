@@ -2,6 +2,7 @@
 #include "titan/benchmark/PerformanceAnalyzer.h"
 #include "titan/core/Changelog.h"
 #include "titan/monitoring/Monitors.h"
+#include "titan/monitoring/TempGuard.h"
 #include "titan/optimization/FpsAdvisor.h"
 #include "titan/optimization/GamingOptimizer.h"
 #include "titan/optimization/GameLibrary.h"
@@ -17,6 +18,44 @@ using namespace titan;
 class TestLogic : public QObject {
     Q_OBJECT
 private slots:
+    void stutters() {
+        std::vector<float> f(2000, 5.f);
+        QCOMPARE(countStutters(f), 0ull);
+        f[500] = 40.f; f[501] = 40.f; f[1500] = 60.f;
+        f[1000] = 3000.f;   // Ladezeit
+        f[1200] = 9.f;      // kaum spuerbar
+        QCOMPARE(countStutters(f), 3ull);
+        std::fill(f.begin() + 1600, f.end(), 16.f);   // Wechsel auf 60 FPS ist kein Dauerruckeln
+        QCOMPARE(countStutters(f), 6ull);
+        QCOMPARE(countStutters({}), 0ull);
+    }
+    void tempWarning() {
+        TempGuard g;
+        int n = 0;
+        const auto hold = [&](qint64 from, qint64 to, std::optional<double> t) { for (qint64 s = from; s < to; ++s) n += g.add(t, 85, s * 1000); };
+        hold(0, 9, 90);    QCOMPARE(n, 0);
+        hold(9, 10, 80);   hold(10, 19, 90); QCOMPARE(n, 0);   // nur kurze Spitzen
+        hold(19, 400, 90); QCOMPARE(n, 1);
+        hold(400, 420, 83); hold(420, 2000, 88); QCOMPARE(n, 1);   // nicht genug abgekuehlt
+        hold(2000, 2010, 70); hold(2010, 2100, 88); QCOMPARE(n, 2);
+        hold(2100, 2110, 70); hold(2110, 2200, 88); QCOMPARE(n, 2);   // hoechstens alle 10 Minuten
+        hold(9000, 9100, std::nullopt); QCOMPARE(n, 2);
+    }
+    void previousSession() {
+        QTemporaryDir d;
+        Database db(d.path() + "/t.db");
+        QVERIFY(db.open(nullptr));
+        const auto add = [&](const QString& game, const QString& stats) { qint64 id = 0; db.exec("INSERT INTO game_sessions(game,started,ended,boosted,stats,series) VALUES(?,?,?,?,?,?)", {game, 0, 600000, 0, stats, "[]"}, &id); return id; };
+        SessionRecorder r(db);
+        const auto a = add("A", R"({"avgFps":100,"stutters":7})");
+        add("B", R"({"avgFps":50})");
+        add("A", "{}");   // ohne FPS nicht vergleichbar
+        const auto now = r.load(add("A", R"({"avgFps":120})"));
+        QVERIFY(now && !now->stutters);
+        const auto p = r.previous(*now);
+        QVERIFY(p && p->id == a && p->stutters == 7ull);
+        QVERIFY(!r.previous(*p));
+    }
     void ramSpeedFromPartNumber() {
         const QList<std::pair<const char*, int>> parts{{"F4-3200C16-16GTZR", 3200}, {"CMK16GX4M2B3200C16", 3200}, {"F5-6000J3038F16G", 6000}, {"CMK32GX5M2B5600C36  ", 5600},
             {"F4-3600C18D-32GVK", 3600}, {"M378A1K43CB2-CTD", 0}, {"", 0}, {"1234", 0}, {"KF432C16BB/8", 0}};

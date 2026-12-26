@@ -1,4 +1,5 @@
 #pragma once
+#include "titan/ui/Overlay.h"
 #include "titan/ui/Page.h"
 #include <QMainWindow>
 #include <QMap>
@@ -22,6 +23,8 @@ protected:
     bool nativeEvent(const QByteArray&, void* message, qintptr* result) override;
 private:
     void showUpdate();
+    /// Windows-Meldung. click laeuft, wenn man sie anklickt.
+    void tell(const QString& title, const QString& text, std::function<void()> click);
     void startGameBoost();
     void refreshGame();
     void onSample(const SystemSnapshot& s, const std::vector<float>& frames);
@@ -29,13 +32,14 @@ private:
     QWidget* m_sidebar;
     QLabel *m_brand, *m_version, *m_quick;
     QPushButton *m_update, *m_gameBoost, *m_admin = nullptr;
-    enum { MessageUpdate, MessageBoost, MessageGaming } m_messageKind = MessageUpdate;   // worauf sich die letzte Windows-Meldung bezieht
+    std::function<void()> m_onMessage;   // worauf sich die letzte Windows-Meldung bezieht
     QStackedWidget* m_stack;
     QStringList m_ids;
     QMap<QString, NavButton*> m_nav;
     QMap<QString, Page*> m_pages;
     QString m_current;
     QSystemTrayIcon m_tray;
+    Overlay m_overlay;
     bool m_quit = false;
 };
 

@@ -1,3 +1,8 @@
+# 1.8.0
+- FPS-Overlay: Zeigt FPS, CPU, GPU und Temperatur direkt über dem Spiel. Einschalten kannst du es im FPS-Monitor.
+- Spielbericht: Nach jeder Runde siehst du FPS, Ruckler und Temperatur im Vergleich zur letzten Runde.
+- Temperatur-Warnung: Meldet sich, wenn deine Grafikkarte zu heiß wird. Die Grenze stellst du selbst ein.
+
 # 1.7.1
 - Version sichtbar: Oben in der App steht jetzt, welche Version du hast.
 

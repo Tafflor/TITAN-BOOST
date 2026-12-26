@@ -7,6 +7,7 @@
 #include "titan/core/Updater.h"
 #include "titan/monitoring/FpsMonitor.h"
 #include "titan/monitoring/MonitorService.h"
+#include "titan/monitoring/TempGuard.h"
 #include "titan/optimization/FpsAdvisor.h"
 #include "titan/optimization/GameLibrary.h"
 #include "titan/optimization/GamingOptimizer.h"
@@ -54,10 +55,14 @@ signals:
     void sample(const titan::SystemSnapshot& s, const std::vector<float>& frames);
     void recordingChanged();
     void sessionSaved(qint64 id);
+    /// Ein erkanntes Spiel wurde beendet und seine Sitzung gespeichert.
+    void gameReport(qint64 id);
+    void gpuHot(double celsius);
 
 private:
     void onSnapshot(const SystemSnapshot& s);
     bool m_autoRecording = false;
+    TempGuard m_gpuTemp;
 };
 
 } // namespace titan

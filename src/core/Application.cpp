@@ -56,7 +56,8 @@ void Application::start() {
     });
     connect(&gaming, &GamingOptimizer::gameEnded, this, [this] {
         meter.cancel("Das Spiel wurde beendet, bevor die Messung fertig war.");
-        if (m_autoRecording) stopRecording();
+        if (m_autoRecording)
+            if (const qint64 id = stopRecording()) emit gameReport(id);
     });
     connect(&gaming, &GamingOptimizer::boostChanged, this, [this] { if (gaming.boosted() && recorder.active()) recorder.markBoosted(); });
     fps.start();
@@ -73,6 +74,7 @@ void Application::onSnapshot(const SystemSnapshot& s) {
     const auto frames = fps.takeFrames();
     meter.add(frames, gaming.gameRunning() && win::foregroundPid() == gaming.currentPid());
     recorder.add(s, frames);
+    if (const auto* g = s.mainGpu(); g && settings.tempWarning() && m_gpuTemp.add(g->tempC, settings.tempLimit(), s.timestampMs)) emit gpuHot(*g->tempC);
     emit sample(s, frames);
 }
 

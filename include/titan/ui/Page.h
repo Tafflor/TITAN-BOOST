@@ -49,6 +49,9 @@ private:
     int m_samples = 0;
 };
 
+/// Zusammenfassung einer Spielsitzung mit Vergleich zur vorigen Runde.
+void showReport(QWidget* parent, Application& app, qint64 session);
+
 Page* createDashboard(Application& app);
 Page* createBoostPage(Application& app);
 Page* createGamingPage(Application& app);
