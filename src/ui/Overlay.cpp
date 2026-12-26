@@ -1,9 +1,12 @@
+#include "titan/core/Language.h"
 #include "titan/ui/Overlay.h"
 #include "titan/ui/Widgets.h"
 #include "titan/platform/ProcessService.h"
 #include <QPainter>
 
 namespace titan::ui {
+// Liegt ueber dem Spiel und bleibt deshalb auch im hellen Design dunkel.
+static const QColor kText(0xef, 0xf1, 0xf6), kMuted(0x9a, 0xa3, 0xb5), kCritical(0xf0, 0x6a, 0x6a);
 namespace { constexpr int kRow = 20, kPad = 10; }
 
 Overlay::Overlay(Application& a)
@@ -50,13 +53,13 @@ void Overlay::onSample(const SystemSnapshot& s, const std::vector<float>& frames
     const auto* g = s.mainGpu();
     const auto temp = g ? g->tempC : std::nullopt;
     const bool allowed = m_app.fps.status() == FpsMonitor::Status::Running;
-    QList<Row> rows{{"FPS", f.frames ? QString::number(f.avgFps, 'f', 0) : allowed ? "–" : "Admin nötig", color::text},
-                    {"CPU", percent(s.cpu.load), color::text}, {"GPU", percent(g ? g->load : std::nullopt), color::text}};
+    QList<Row> rows{{"FPS", f.frames ? QString::number(f.avgFps, 'f', 0) : allowed ? "–" : tx("Admin nötig"), kText},
+                    {"CPU", percent(s.cpu.load), kText}, {"GPU", percent(g ? g->load : std::nullopt), kText}};
     if (temp) {
         const bool hot = *temp >= m_app.settings.tempLimit();
-        rows << Row{"GPU-Temp.", (hot ? "! " : "") + value(temp, "°C"), hot ? color::critical : color::text};
+        rows << Row{tx("GPU-Temp."), (hot ? "! " : "") + value(temp, "°C"), hot ? kCritical : kText};
     }
-    rows << Row{"RAM", percent(s.ram.load), color::text};
+    rows << Row{"RAM", percent(s.ram.load), kText};
     setRows(rows);
 }
 
@@ -71,7 +74,7 @@ void Overlay::paintEvent(QPaintEvent*) {
         QFont f = font();
         f.setPixelSize(13);
         p.setFont(f);
-        p.setPen(color::muted);
+        p.setPen(kMuted);
         p.drawText(r, Qt::AlignLeft | Qt::AlignVCenter, m_rows[i].name);
         f.setBold(true);
         p.setFont(f);

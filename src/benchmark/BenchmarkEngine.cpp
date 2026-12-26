@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/benchmark/BenchmarkEngine.h"
 #include "titan/core/Logger.h"
 #include "titan/platform/WinUtil.h"
@@ -106,12 +107,12 @@ DiskResult diskTest(const std::atomic_bool& cancel) {
     constexpr qint64 fileSize = 256ll << 20;
     constexpr DWORD block = 1u << 20;
     const QString dir = QDir::tempPath();
-    if (QStorageInfo(dir).bytesAvailable() < fileSize * 4) { r.error = "Zu wenig freier Speicherplatz für den Datenträgertest."; return r; }
+    if (QStorageInfo(dir).bytesAvailable() < fileSize * 4) { r.error = tx("Zu wenig freier Speicherplatz für den Datenträgertest."); return r; }
     const QString path = QDir::toNativeSeparators(dir + QString("/titanboost_bench_%1.tmp").arg(GetCurrentProcessId()));
     // Ohne Windows-Cache, sonst wuerde der Arbeitsspeicher gemessen. Die Datei loescht sich beim Schliessen selbst.
     const auto h = win::makeHandle(CreateFileW(win::w(path), GENERIC_READ | GENERIC_WRITE, 0, nullptr, CREATE_NEW,
                                                FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH | FILE_FLAG_DELETE_ON_CLOSE, nullptr));
-    if (!h) { r.error = "Testdatei nicht anlegbar: " + win::errorText(GetLastError()); return r; }
+    if (!h) { r.error = tx("Testdatei nicht anlegbar: ") + win::errorText(GetLastError()); return r; }
     VirtualBuffer buf(block);
     std::mt19937_64 rng(7);
     for (DWORD i = 0; i < block; i += 8) { const quint64 v = rng(); std::memcpy(buf.p + i, &v, 8); }   // nicht komprimierbar
@@ -162,15 +163,15 @@ BenchmarkRun BenchmarkEngine::run(const QString& label, const std::atomic_bool& 
     const auto measure = [&](Metric m, int from, int to, const auto& fn) {
         std::vector<double> v;
         for (int i = 0; i < 3 && !cancel; ++i) {
-            progress(from + (to - from) * i / 3, m.name);
+            progress(from + (to - from) * i / 3, tx(m.name));
             v.push_back(fn());
         }
         if (!cancel) run.metrics << summarize(m, v);
     };
     measure({"cpu_int_1", "CPU Ganzzahl, 1 Kern", "MB/s"}, 0, 12, [] { return throughput(1, 0.8, hashUnit); });
     measure({"cpu_int_n", "CPU Ganzzahl, alle Kerne", "MB/s"}, 12, 24, [&] { return throughput(threads, 0.8, hashUnit); });
-    measure({"cpu_fp_1", "CPU Gleitkomma, 1 Kern", "Mio. It/s"}, 24, 36, [] { return throughput(1, 0.8, floatUnit); });
-    measure({"cpu_fp_n", "CPU Gleitkomma, alle Kerne", "Mio. It/s"}, 36, 48, [&] { return throughput(threads, 0.8, floatUnit); });
+    measure({"cpu_fp_1", "CPU Gleitkomma, 1 Kern", tx("Mio. It/s")}, 24, 36, [] { return throughput(1, 0.8, floatUnit); });
+    measure({"cpu_fp_n", "CPU Gleitkomma, alle Kerne", tx("Mio. It/s")}, 36, 48, [&] { return throughput(threads, 0.8, floatUnit); });
     if (!cancel) {
         constexpr size_t n = 256u << 20;
         VirtualBuffer a(n), b(n);
@@ -178,16 +179,16 @@ BenchmarkRun BenchmarkEngine::run(const QString& label, const std::atomic_bool& 
             std::memset(a.p, 1, n);
             std::memset(b.p, 2, n);
             measure({"ram_copy", "RAM Kopierrate, 1 Kern", "GB/s"}, 48, 56, [&] { return copyRate(a, b, n); });
-        } else run.notes << "RAM-Kopierrate: nicht genug freier Arbeitsspeicher.";
+        } else run.notes << tx("RAM-Kopierrate: nicht genug freier Arbeitsspeicher.");
     }
     if (!cancel) {
         Chain chain;
         measure({"ram_latency", "RAM Latenz", "ns", false}, 56, 66, [&] { return chain.latencyNs(); });
     }
     if (!cancel) {
-        progress(68, "Datenträger");
+        progress(68, tx("Datenträger"));
         const auto d = diskTest(cancel);
-        if (!d.error.isEmpty()) run.notes << "Datenträger: " + d.error;
+        if (!d.error.isEmpty()) run.notes << tx("Datenträger: ") + d.error;
         else if (!cancel) {
             run.metrics << summarize({"disk_write", "Datenträger schreiben", "MB/s"}, d.write)
                         << summarize({"disk_read", "Datenträger lesen", "MB/s"}, d.read)
@@ -195,11 +196,11 @@ BenchmarkRun BenchmarkEngine::run(const QString& label, const std::atomic_bool& 
         }
     }
     if (cancel) return {};
-    progress(96, "Systemstartzeit");
+    progress(96, tx("Systemstartzeit"));
     QString why;
     if (const auto boot = bootSeconds(&why)) run.metrics << Metric{"boot", "Windows-Startzeit (letzter Start)", "s", false, *boot, 0};
-    else run.notes << "Startzeit: " + why;
-    progress(100, "Fertig");
+    else run.notes << tx("Startzeit: ") + why;
+    progress(100, tx("Fertig"));
     return run;
 }
 
@@ -208,7 +209,7 @@ std::optional<double> BenchmarkEngine::bootSeconds(QString* why) {
                                   EvtQueryChannelPath | EvtQueryReverseDirection);
     if (!q) {
         const DWORD e = GetLastError();
-        if (why) *why = e == ERROR_ACCESS_DENIED ? QString("Das Windows-Protokoll ist nur mit Administratorrechten lesbar.") : win::errorText(e);
+        if (why) *why = e == ERROR_ACCESS_DENIED ? QString(tx("Das Windows-Protokoll ist nur mit Administratorrechten lesbar.")) : win::errorText(e);
         return std::nullopt;
     }
     std::optional<double> out;
@@ -226,7 +227,7 @@ std::optional<double> BenchmarkEngine::bootSeconds(QString* why) {
         EvtClose(ev);
     }
     EvtClose(q);
-    if (!out && why) *why = "Windows hat keine Startzeit protokolliert.";
+    if (!out && why) *why = tx("Windows hat keine Startzeit protokolliert.");
     return out;
 }
 

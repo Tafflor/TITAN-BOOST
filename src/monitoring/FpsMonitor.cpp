@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/monitoring/FpsMonitor.h"
 #include "titan/core/Logger.h"
 #include "titan/platform/WinUtil.h"
@@ -78,7 +79,7 @@ FpsMonitor::Status FpsMonitor::start() {
         if (m_trace == INVALID_PROCESSTRACE_HANDLE) rc = GetLastError();
     }
     if (rc != ERROR_SUCCESS) {
-        m_error = QString("%1 (Schritt %2)").arg(win::errorText(rc), enabled ? "OpenTrace" : "EnableTrace");
+        m_error = QString(tx("%1 (Schritt %2)")).arg(win::errorText(rc), enabled ? "OpenTrace" : "EnableTrace");
         stop();
         m_status = rc == ERROR_ACCESS_DENIED ? Status::AccessDenied : Status::Failed;
         return m_status;
@@ -103,10 +104,10 @@ void FpsMonitor::stop() {
 
 QString FpsMonitor::statusText() const {
     switch (m_status.load()) {
-    case Status::Running: return "FPS-Messung aktiv (Direct3D 9 bis 12)";
-    case Status::AccessDenied: return "FPS-Messung braucht Administratorrechte";
-    case Status::Failed: return "FPS-Messung nicht möglich: " + m_error;
-    default: return "FPS-Messung aus";
+    case Status::Running: return tx("FPS-Messung aktiv (Direct3D 9 bis 12)");
+    case Status::AccessDenied: return tx("FPS-Messung braucht Administratorrechte");
+    case Status::Failed: return tx("FPS-Messung nicht möglich: ") + m_error;
+    default: return tx("FPS-Messung aus");
     }
 }
 

@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/core/Updater.h"
 #include "titan/core/Async.h"
 #include "titan/core/Logger.h"
@@ -60,7 +61,7 @@ struct Http { HINTERNET h = nullptr; ~Http() { if (h) WinHttpCloseHandle(h); } }
 Result fetch(const QString& address, qint64 limit, const std::atomic_bool& cancel, const std::function<bool(const char*, qint64)>& sink) {
     const QUrl url(address);
     const bool tls = url.scheme() == "https";
-    if (!tls && !(url.scheme() == "http" && url.host() == "127.0.0.1")) return Result::fail("Ungültige Update-Adresse.");
+    if (!tls && !(url.scheme() == "http" && url.host() == "127.0.0.1")) return Result::fail(tx("Ungültige Update-Adresse."));
     const QString agent = "TitanBoost", host = url.host(), path = url.path(QUrl::FullyEncoded);
     Http session, con, req;
     session.h = WinHttpOpen(win::w(agent), tls ? WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY : WINHTTP_ACCESS_TYPE_NO_PROXY, nullptr, nullptr, 0);
@@ -68,18 +69,18 @@ Result fetch(const QString& address, qint64 limit, const std::atomic_bool& cance
     if (session.h) con.h = WinHttpConnect(session.h, win::w(host), INTERNET_PORT(url.port(tls ? 443 : 80)), 0);
     if (con.h) req.h = WinHttpOpenRequest(con.h, L"GET", win::w(path), nullptr, nullptr, nullptr, WINHTTP_FLAG_REFRESH | (tls ? WINHTTP_FLAG_SECURE : 0));
     if (!req.h || !WinHttpSendRequest(req.h, nullptr, 0, nullptr, 0, 0, 0) || !WinHttpReceiveResponse(req.h, nullptr))
-        return Result::fail("Der Update-Server ist nicht erreichbar. Prüfe deine Internetverbindung.");
+        return Result::fail(tx("Der Update-Server ist nicht erreichbar. Prüfe deine Internetverbindung."));
     DWORD status = 0, n = sizeof status;
     WinHttpQueryHeaders(req.h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, nullptr, &status, &n, nullptr);
-    if (status == 404) return Result::fail("Es ist noch keine Version veröffentlicht.", Result::Code::NotFound);
-    if (status != 200) return Result::fail(QString("Der Update-Server meldet Fehler %1.").arg(status));
+    if (status == 404) return Result::fail(tx("Es ist noch keine Version veröffentlicht."), Result::Code::NotFound);
+    if (status != 200) return Result::fail(QString(tx("Der Update-Server meldet Fehler %1.")).arg(status));
     std::vector<char> buf(64 * 1024);
     for (qint64 total = 0;;) {
-        if (cancel) return Result::fail("Abgebrochen.");
-        if (!WinHttpReadData(req.h, buf.data(), DWORD(buf.size()), &n)) return Result::fail("Die Verbindung wurde unterbrochen.");
+        if (cancel) return Result::fail(tx("Abgebrochen."));
+        if (!WinHttpReadData(req.h, buf.data(), DWORD(buf.size()), &n)) return Result::fail(tx("Die Verbindung wurde unterbrochen."));
         if (!n) return Result::success();
-        if ((total += n) > limit) return Result::fail("Die Update-Datei ist größer als angegeben.");
-        if (!sink(buf.data(), n)) return Result::fail("Die Update-Datei lässt sich nicht speichern. Ist genug Platz frei?");
+        if ((total += n) > limit) return Result::fail(tx("Die Update-Datei ist größer als angegeben."));
+        if (!sink(buf.data(), n)) return Result::fail(tx("Die Update-Datei lässt sich nicht speichern. Ist genug Platz frei?"));
     }
 }
 ValueResult<QByteArray> fetchSmall(const QString& url, const std::atomic_bool& cancel) {
@@ -137,15 +138,15 @@ void Updater::check() {
 }
 
 ValueResult<std::optional<UpdateInfo>> Updater::parse(const QByteArray& manifest, const QByteArray& sig, const QByteArray& pub, const QString& current) {
-    if (!signature::verify(manifest, sig, pub)) return Result::fail("Das Update ist nicht gültig signiert und wird nicht installiert.", Result::Code::NotAllowed);
+    if (!signature::verify(manifest, sig, pub)) return Result::fail(tx("Das Update ist nicht gültig signiert und wird nicht installiert."), Result::Code::NotAllowed);
     const auto o = QJsonDocument::fromJson(manifest).object();
     UpdateInfo i;
     i.version = o["version"].toString();
-    i.notes = o["notes"].toString();
+    i.notes = o[english() && o.contains("notesEn") ? "notesEn" : "notes"].toString();
     i.sha256 = QByteArray::fromHex(o["sha256"].toString().toLatin1());
     i.size = o["size"].toInteger();
     static const QRegularExpression ok("\\A\\d+\\.\\d+\\.\\d+\\z");
-    if (!ok.match(i.version).hasMatch() || i.sha256.size() != 32 || i.size <= 0 || i.size > 500ll * 1024 * 1024) return Result::fail("Die Update-Angaben sind unvollständig.");
+    if (!ok.match(i.version).hasMatch() || i.sha256.size() != 32 || i.size <= 0 || i.size > 500ll * 1024 * 1024) return Result::fail(tx("Die Update-Angaben sind unvollständig."));
     i.fileName = "TitanBoost-" + i.version + "-Setup.exe";
     if (QVersionNumber::fromString(i.version) <= QVersionNumber::fromString(current)) return std::optional<UpdateInfo>();
     return std::optional<UpdateInfo>(i);
@@ -153,9 +154,9 @@ ValueResult<std::optional<UpdateInfo>> Updater::parse(const QByteArray& manifest
 
 ValueResult<QString> Updater::download(const QString& url, const UpdateInfo& info, const QString& dir, const std::atomic_bool& cancel, std::atomic_int& percent) {
     const QString path = dir + "/" + info.fileName;
-    if (!QDir().mkpath(dir)) return Result::fail("Der Update-Ordner lässt sich nicht anlegen.");
+    if (!QDir().mkpath(dir)) return Result::fail(tx("Der Update-Ordner lässt sich nicht anlegen."));
     QFile f(path);
-    if (!f.open(QIODevice::WriteOnly)) return Result::fail("Die Update-Datei lässt sich nicht speichern.");
+    if (!f.open(QIODevice::WriteOnly)) return Result::fail(tx("Die Update-Datei lässt sich nicht speichern."));
     QCryptographicHash hash(QCryptographicHash::Sha256);
     auto r = fetch(url, info.size, cancel, [&](const char* d, qint64 n) {
         hash.addData(QByteArrayView(d, n));
@@ -163,10 +164,10 @@ ValueResult<QString> Updater::download(const QString& url, const UpdateInfo& inf
         percent = int(f.pos() * 100 / info.size);
         return ok;
     });
-    if (r && !f.flush()) r = Result::fail("Die Update-Datei lässt sich nicht speichern. Ist genug Platz frei?");
+    if (r && !f.flush()) r = Result::fail(tx("Die Update-Datei lässt sich nicht speichern. Ist genug Platz frei?"));
     const qint64 size = f.pos();
     f.close();
-    if (r && (size != info.size || hash.result() != info.sha256)) r = Result::fail("Die Update-Datei ist beschädigt und wurde verworfen.");
+    if (r && (size != info.size || hash.result() != info.sha256)) r = Result::fail(tx("Die Update-Datei ist beschädigt und wurde verworfen."));
     if (!r) { QFile::remove(path); return r; }
     return path;
 }
@@ -174,16 +175,16 @@ ValueResult<QString> Updater::download(const QString& url, const UpdateInfo& inf
 Result Updater::launch(const QString& setup, const UpdateInfo& info) {
     // Offen mit reiner Lesefreigabe: Zwischen Pruefung und Start kann niemand die Datei austauschen.
     const auto h = win::makeHandle(CreateFileW(win::w(QDir::toNativeSeparators(setup)), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr));
-    if (!h) return Result::fail("Das Setup lässt sich nicht öffnen.");
+    if (!h) return Result::fail(tx("Das Setup lässt sich nicht öffnen."));
     QCryptographicHash hash(QCryptographicHash::Sha256);
     std::vector<char> buf(1 << 20);
     for (DWORD n = 0; ReadFile(h.get(), buf.data(), DWORD(buf.size()), &n, nullptr) && n;) hash.addData(QByteArrayView(buf.data(), qsizetype(n)));
-    if (hash.result() != info.sha256) return Result::fail("Die Update-Datei ist beschädigt und wurde verworfen.");
+    if (hash.result() != info.sha256) return Result::fail(tx("Die Update-Datei ist beschädigt und wurde verworfen."));
     std::wstring cmd = L"\"" + QDir::toNativeSeparators(setup).toStdWString() + L"\" /SILENT /NORESTART /UPDATE=1";
     STARTUPINFOW si{sizeof si};
     PROCESS_INFORMATION pi{};
     if (!CreateProcessW(win::w(QDir::toNativeSeparators(setup)), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi))
-        return Result::fail("Das Setup lässt sich nicht starten: " + win::errorText(GetLastError()));
+        return Result::fail(tx("Das Setup lässt sich nicht starten: ") + win::errorText(GetLastError()));
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
     return Result::success();

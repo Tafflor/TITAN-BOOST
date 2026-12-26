@@ -1,6 +1,7 @@
 // Aufruf: ui_snapshot <Zielordner> <Breite> <Hoehe> [Seite ...]
 // Rendert Seiten mit echten Messwerten. Analysen laufen mit, geaendert oder geloescht wird nichts.
 #include "titan/ui/MainWindow.h"
+#include <QListWidget>
 #include <QApplication>
 #include <QDialog>
 #include <QElapsedTimer>
@@ -26,6 +27,23 @@ int main(int argc, char** argv) {
     QString err;
     if (!app.init(&err)) return 1;
     app.settings.setNewsSeen(args.contains("news") ? "1.4.0" : TITAN_VERSION);   // "news": wie nach einem Update von 1.4.0
+    // TITAN_STYLE: "light", "en" oder beides
+    const auto style = [&](bool light, bool en) { app.settings.setLightTheme(light); app.settings.setEnglish(en); setEnglish(en); ui::applyTheme(qt, light); };
+    const QString look = qEnvironmentVariable("TITAN_STYLE");
+    if (args.contains("restyle")) {   // Fenster mehrfach neu aufbauen, wie beim Wechsel von Design und Sprache
+        app.start();
+        for (int i = 0; i < 6; ++i) {
+            style(i & 1, i & 2);
+            ui::MainWindow t(app);
+            t.setAttribute(Qt::WA_DontShowOnScreen);
+            t.show();
+            for (const auto& id : t.pageIds()) { t.open(id); wait(60); }
+            emit static_cast<ui::Page*>(t.findChild<QStackedWidget*>()->currentWidget())->navigate("restyle!");
+            if (qt.exec() != ui::MainWindow::kRestyle) puts("Umschalten FEHLER");
+        }
+        puts("Umschalten ok");
+    }
+    style(look.contains("light"), look.contains("en"));
     ui::MainWindow w(app);
     w.setAttribute(Qt::WA_DontShowOnScreen);
     w.resize(args[2].toInt(), args[3].toInt());
@@ -48,15 +66,19 @@ int main(int argc, char** argv) {
             printf("Erneut geoeffnet: %s\n", w.findChild<QDialog*>("news") ? "FEHLER" : "nein");
             continue;
         }
+        if (id == "restyle") continue;
         if (id == "report") {
             const auto add = [&](const char* stats, int ago) { qint64 n = 0; const auto t = QDateTime::currentDateTime().addSecs(-ago);
                 app.db.exec("INSERT INTO game_sessions(game,started,ended,boosted,stats,series) VALUES(?,?,?,?,?,?)", {"Testspiel", t.toMSecsSinceEpoch(), t.addSecs(1500).toMSecsSinceEpoch(), 1, stats, "[[0,240,4.1,40,60,70,30,null,70]]"}, &n); return n; };
             add(R"({"frames":300000,"avgFps":214.2,"avgMs":4.7,"low1":121,"low01":80,"stutters":60,"cpu":41,"gpu":55,"ram":70,"gpuTempMax":74})", 90000);
             const auto n = add(R"({"frames":360000,"avgFps":241.7,"avgMs":4.1,"low1":150,"low01":90,"stutters":35,"cpu":44,"gpu":63,"ram":71,"gpuTempMax":77})", 2000);
-            w.open("monitor");
-            ui::showReport(&w, app, n);
+            for (int i = 0; i < 10; ++i) add(R"({"frames":300000,"avgFps":198,"avgMs":5,"low1":110,"low01":70,"cpu":41,"gpu":55,"ram":70})", 200 + i);
+            w.open("dashboard");
+            emit static_cast<ui::Page*>(stack->currentWidget())->navigate("report:" + QString::number(n));
             wait(500);
-            if (auto* d = w.findChild<QDialog*>("report")) { d->grab().save(args[1] + "/report.png"); d->close(); }
+            auto* l = w.findChild<QListWidget*>("reports");
+            printf("Berichte: %d Zeilen, gewaehlt %s\n", l->count(), l->currentItem() && l->currentItem()->data(Qt::UserRole).toLongLong() == n ? "richtig" : "FALSCH");
+            w.grab().save(args[1] + "/report.png");
             continue;
         }
         if (id == "overlay") {   // kurz echt anzeigen: darf weder Fokus noch Mausklicks nehmen
@@ -88,14 +110,14 @@ int main(int argc, char** argv) {
             wait(500);
             w.grab().save(args[1] + "/game.png");
             QPushButton* go = nullptr;
-            for (auto* b : w.findChildren<QPushButton*>()) if (b->text().endsWith(": Boost starten")) go = b;
+            for (auto* b : w.findChildren<QPushButton*>()) if (b->text().endsWith(tx(": Boost starten"))) go = b;
             printf("Knopf %s\n", go && go->isVisible() ? "sichtbar" : "FEHLT");
             QTimer::singleShot(600, [&] { if (auto* d = QApplication::activeModalWidget()) { d->grab().save(args[1] + "/game_dialog.png"); d->close(); } });
             if (go) go->click();
             printf("Nach Abbrechen: Boost %d, Auto %d, gewaehlt %d\n", app.gaming.boosted(), app.settings.autoGameBoost(), app.gaming.configured());
             app.settings.setRaiseGamePriority(true);
             app.settings.setAutoBackground(false);
-            QTimer::singleShot(600, [&] { if (auto* d = QApplication::activeModalWidget()) for (auto* b : d->findChildren<QPushButton*>()) if (b->text() == "Immer automatisch") { b->click(); break; } });
+            QTimer::singleShot(600, [&] { if (auto* d = QApplication::activeModalWidget()) for (auto* b : d->findChildren<QPushButton*>()) if (b->text() == tx("Immer automatisch")) { b->click(); break; } });
             if (go) go->click();
             waitFor(5000, [&] { return app.gaming.boosted(); });
             printf("Nach Immer automatisch: Boost %d, Auto %d\n", app.gaming.boosted(), app.settings.autoGameBoost());
@@ -125,7 +147,7 @@ int main(int argc, char** argv) {
             wait(500);
             w.grab().save(args[1] + "/update.png");
             QTimer::singleShot(600, [&] { if (auto* d = QApplication::activeModalWidget()) { d->grab().save(args[1] + "/update_dialog.png"); d->close(); } });
-            for (auto* b : w.findChildren<QPushButton*>()) if (b->text().startsWith("Neues Update")) { b->click(); break; }
+            for (auto* b : w.findChildren<QPushButton*>()) if (b->text().startsWith(tx("Neues Update"))) { b->click(); break; }
             wait(300);
             continue;
         }
@@ -135,10 +157,10 @@ int main(int argc, char** argv) {
             for (auto* b : page->findChildren<QAbstractButton*>()) if (b->text() == text) { b->click(); return b; }
             return static_cast<QAbstractButton*>(nullptr);
         };
-        if (id == "boost") { auto* b = click("BOOST"); waitFor(30000, [&] { return b->isEnabled(); }); }
-        else if (id == "cleaner") { auto* b = click("Analysieren"); waitFor(30000, [&] { return b->isEnabled(); }); }
-        else if (id == "network") { auto* b = click("Test starten"); waitFor(40000, [&] { return b->text() == "Test starten"; }); }
-        else if (id == "benchmark") for (int i = 0; i < 2; ++i) { auto* b = click("Benchmark starten"); waitFor(60000, [&] { return b->text() == "Benchmark starten"; }); }
+        if (id == "boost") { auto* b = click(tx("BOOST")); waitFor(30000, [&] { return b->isEnabled(); }); }
+        else if (id == "cleaner") { auto* b = click(tx("Analysieren")); waitFor(30000, [&] { return b->isEnabled(); }); }
+        else if (id == "network") { auto* b = click(tx("Test starten")); waitFor(40000, [&] { return b->text() == tx("Test starten"); }); }
+        else if (id == "benchmark") for (int i = 0; i < 2; ++i) { auto* b = click(tx("Benchmark starten")); waitFor(60000, [&] { return b->text() == tx("Benchmark starten"); }); }
         else if (id == "storage") {   // "storage:SSD C:" misst das Laufwerk mit diesem Knopf
             waitFor(5000, [&] { for (auto* b : page->findChildren<QPushButton*>()) if (b->text().startsWith("SSD") || b->text().startsWith("HDD")) return true; return false; });
             QPushButton* go = nullptr;
@@ -148,7 +170,7 @@ int main(int argc, char** argv) {
         else wait(id == "cpu" ? 5500 : id == "gaming" ? 3000 : 1500);
         if (id != "storage" && arg.contains(':')) if (auto* e = page->findChild<QLineEdit*>()) { e->setText(arg.section(':', 1)); wait(300); }
         w.grab().save(args[1] + "/" + id + ".png");
-        if (id == "storage") for (const char* tab : {"Größte Dateien", "Dateitypen"}) { click(tab); wait(300); w.grab().save(args[1] + "/storage_" + QString(tab).left(3) + ".png"); }
+        if (id == "storage") for (const char* tab : {"Größte Dateien", "Dateitypen"}) { click(tx(tab)); wait(300); w.grab().save(args[1] + "/storage_" + QString(tab).left(3) + ".png"); }
         if (auto* s = qobject_cast<QScrollArea*>(page)) s->widget()->grab().save(args[1] + "/" + id + "_full.png");
     }
     return 0;

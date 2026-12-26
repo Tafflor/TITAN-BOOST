@@ -1,3 +1,8 @@
+# 1.9.0
+- Spielberichte links: Alle gespeicherten Runden stehen jetzt in einer eigenen Leiste. Die zehn neuesten siehst du auf einen Blick.
+- Helles Design: In den Einstellungen wechselst du zwischen dunkel und hell.
+- Deutsch und Englisch: TITAN BOOST gibt es jetzt in zwei Sprachen. Umschalten kannst du in den Einstellungen.
+
 # 1.8.0
 - FPS-Overlay: Zeigt FPS, CPU, GPU und Temperatur direkt über dem Spiel. Einschalten kannst du es im FPS-Monitor.
 - Spielbericht: Nach jeder Runde siehst du FPS, Ruckler und Temperatur im Vergleich zur letzten Runde.

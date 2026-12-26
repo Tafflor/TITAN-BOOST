@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/monitoring/SystemInfo.h"
 #include "titan/platform/WinUtil.h"
 #include "titan/platform/Wmi.h"
@@ -10,15 +11,15 @@ QString formatBytes(double b) {
     static const char* u[] = {"B", "KB", "MB", "GB", "TB"};
     int i = 0;
     while (b >= 1024 && i < 4) { b /= 1024; ++i; }
-    return QLocale(QLocale::German).toString(b, 'f', i < 3 ? 0 : 1) + " " + u[i];
+    return numberLocale().toString(b, 'f', i < 3 ? 0 : 1) + " " + u[i];
 }
 QString formatDuration(quint64 s) {
     const quint64 d = s / 86400, h = s / 3600 % 24, m = s / 60 % 60;
-    if (d) return QString("%1 T %2 Std %3 Min").arg(d).arg(h).arg(m);
-    if (h) return QString("%1 Std %2 Min").arg(h).arg(m);
-    return m ? QString("%1 Min %2 s").arg(m).arg(s % 60) : QString("%1 s").arg(s);
+    if (d) return QString(tx("%1 T %2 Std %3 Min")).arg(d).arg(h).arg(m);
+    if (h) return QString(tx("%1 Std %2 Min")).arg(h).arg(m);
+    return m ? QString(tx("%1 Min %2 s")).arg(m).arg(s % 60) : QString("%1 s").arg(s);
 }
-QString formatNumber(double v, int d) { return QLocale(QLocale::German).toString(v, 'f', d); }
+QString formatNumber(double v, int d) { return numberLocale().toString(v, 'f', d); }
 quint64 uptimeSeconds() { return GetTickCount64() / 1000; }
 
 /// Fragt das Laufwerk, ob es Suchzeiten hat. Braucht keine Administratorrechte.
@@ -66,7 +67,7 @@ SystemInfo readSystemInfo() {
     for (const auto& r : win::wmiQuery("ROOT\\Microsoft\\Windows\\Storage", "SELECT FriendlyName,MediaType,BusType,Size FROM MSFT_PhysicalDisk",
                                        {"FriendlyName", "MediaType", "BusType", "Size"})) {
         const int media = r["MediaType"].toInt(), bus = r["BusType"].toInt();
-        const QString type = bus == 17 ? "NVMe-SSD" : media == 4 ? "SSD" : media == 3 ? "HDD" : "Datenträger";
+        const QString type = bus == 17 ? "NVMe-SSD" : media == 4 ? "SSD" : media == 3 ? "HDD" : tx("Datenträger");
         s.disks << QString("%1 · %2 · %3").arg(r["FriendlyName"].toString(), type, formatBytes(r["Size"].toString().toDouble()));
     }
     for (const auto& r : win::wmiQuery(ns, "SELECT Capacity,ConfiguredClockSpeed,DeviceLocator,Manufacturer FROM Win32_PhysicalMemory",

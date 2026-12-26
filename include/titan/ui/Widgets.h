@@ -1,4 +1,5 @@
 #pragma once
+#include "titan/core/Language.h"
 #include "titan/ui/Theme.h"
 #include <QAbstractButton>
 #include <QFrame>
@@ -79,7 +80,7 @@ protected:
     void mouseMoveEvent(QMouseEvent*) override;
     void leaveEvent(QEvent*) override;
 private:
-    QString m_title, m_unit, m_empty = "Noch keine Daten";
+    QString m_title, m_unit, m_empty = tx("Noch keine Daten");
     QColor m_color;
     std::deque<std::pair<double, std::optional<double>>> m_data;
     double m_fixedMax = 0;

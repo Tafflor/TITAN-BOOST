@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/core/Async.h"
 #include "titan/platform/PowerManager.h"
 #include "titan/ui/Page.h"
@@ -7,15 +8,15 @@ namespace {
 class BackgroundDialog : public QDialog {
 public:
     BackgroundDialog(QWidget* parent, const QStringList& chosen) : QDialog(parent) {
-        setWindowTitle("Hintergrundprogramme");
+        setWindowTitle(tx("Hintergrundprogramme"));
         resize(560, 520);
         auto* v = new QVBoxLayout(this);
-        v->addWidget(label("Diese Programme laufen beim Spielen mit niedrigerer Priorität weiter. Sie werden nicht beendet.", "muted", true));
+        v->addWidget(label(tx("Diese Programme laufen beim Spielen mit niedrigerer Priorität weiter. Sie werden nicht beendet."), "muted", true));
         m_list = new QListWidget;
         v->addWidget(m_list);
         auto* b = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-        b->button(QDialogButtonBox::Ok)->setText("Übernehmen");
-        b->button(QDialogButtonBox::Cancel)->setText("Abbrechen");
+        b->button(QDialogButtonBox::Ok)->setText(tx("Übernehmen"));
+        b->button(QDialogButtonBox::Cancel)->setText(tx("Abbrechen"));
         connect(b, &QDialogButtonBox::accepted, this, &QDialog::accept);
         connect(b, &QDialogButtonBox::rejected, this, &QDialog::reject);
         v->addWidget(b);
@@ -42,93 +43,93 @@ private:
 
 class GamingPage : public Page {
 public:
-    explicit GamingPage(Application& a) : Page(a, "Gaming Booster", "Erkennt laufende Spiele, optimiert für die Spielzeit und setzt danach alles zurück") {
+    explicit GamingPage(Application& a) : Page(a, "Gaming Booster", tx("Erkennt laufende Spiele, optimiert für die Spielzeit und setzt danach alles zurück")) {
         auto* status = new Card;
         auto* h = new QHBoxLayout;
         auto* v = new QVBoxLayout;
-        v->addWidget(m_title = label("Kein Spiel aktiv", "big", true));
+        v->addWidget(m_title = label(tx("Kein Spiel aktiv"), "big", true));
         v->addWidget(m_detail = label("", "muted", true));
         h->addLayout(v, 1);
-        h->addWidget(m_boost = button("Boost starten", "primary"));
+        h->addWidget(m_boost = button(tx("Boost starten"), "primary"));
         status->body->addLayout(h);
         content->addWidget(status);
         connect(m_boost, &QPushButton::clicked, this, [this] { app.meter.cancel(); if (app.gaming.boosted()) app.gaming.endBoost(); else emit navigate("gameboost!"); });
 
-        auto* opt = new Card("Optimierungen während des Spielens");
-        auto* automatic = m_auto = new Toggle("Automatisch starten");
+        auto* opt = new Card(tx("Optimierungen während des Spielens"));
+        auto* automatic = m_auto = new Toggle(tx("Automatisch starten"));
         connect(automatic, &Toggle::toggled, this, [this](bool on) {
             app.settings.setAutoGameBoost(on);
             app.settings.setAutoBoostAsked(true);
             if (on && !app.gaming.configured()) app.gaming.useRecommended();   // sonst haette der Boost keine Wirkung
             refresh();
         });
-        opt->body->addWidget(option("Automatisch starten", "Aktiviert den Boost, sobald ein Spiel aus der Liste läuft. Ist unten nichts gewählt, werden die empfohlenen Optimierungen eingeschaltet", automatic));
+        opt->body->addWidget(option(tx("Automatisch starten"), tx("Aktiviert den Boost, sobald ein Spiel aus der Liste läuft. Ist unten nichts gewählt, werden die empfohlenen Optimierungen eingeschaltet"), automatic));
         m_plan = new QComboBox;
         m_plan->setMinimumWidth(230);
-        opt->body->addWidget(option("Energieprofil", "Gilt nur, solange das Spiel läuft. Im Akkubetrieb bleibt das Profil unverändert", m_plan));
+        opt->body->addWidget(option(tx("Energieprofil"), tx("Gilt nur, solange das Spiel läuft. Im Akkubetrieb bleibt das Profil unverändert"), m_plan));
         connect(m_plan, &QComboBox::activated, this, [this] { app.settings.setGamingPowerPlan(m_plan->currentData().toString()); });
-        auto* prio = m_prio = new Toggle("Spielpriorität leicht erhöhen");
+        auto* prio = m_prio = new Toggle(tx("Spielpriorität leicht erhöhen"));
         connect(prio, &Toggle::toggled, this, [this](bool on) { app.settings.setRaiseGamePriority(on); });
-        opt->body->addWidget(option("Spielpriorität leicht erhöhen", "Setzt die Windows-Priorität auf „Höher als normal“. Entfällt automatisch, sobald ein Anti-Cheat läuft", prio));
-        m_busy = new Toggle("Hintergrundlast selbst erkennen");
+        opt->body->addWidget(option(tx("Spielpriorität leicht erhöhen"), tx("Setzt die Windows-Priorität auf „Höher als normal“. Entfällt automatisch, sobald ein Anti-Cheat läuft"), prio));
+        m_busy = new Toggle(tx("Hintergrundlast selbst erkennen"));
         connect(m_busy, &Toggle::toggled, this, [this](bool on) { app.settings.setAutoBackground(on); });
-        opt->body->addWidget(option("Hintergrundlast selbst erkennen", "Stellt Programme zurück, die beim Boost-Start mehr als 1 % CPU brauchen. Sprachchat und Aufnahme bleiben unberührt", m_busy));
-        m_bg = button("Auswählen …");
-        opt->body->addWidget(option("Hintergrundprogramme zurückstellen", "Gewählte Programme laufen mit niedrigerer Priorität weiter", m_bg));
+        opt->body->addWidget(option(tx("Hintergrundlast selbst erkennen"), tx("Stellt Programme zurück, die beim Boost-Start mehr als 1 % CPU brauchen. Sprachchat und Aufnahme bleiben unberührt"), m_busy));
+        m_bg = button(tx("Auswählen …"));
+        opt->body->addWidget(option(tx("Hintergrundprogramme zurückstellen"), tx("Gewählte Programme laufen mit niedrigerer Priorität weiter"), m_bg));
         connect(m_bg, &QPushButton::clicked, this, [this] {
             BackgroundDialog d(this, app.settings.backgroundPrograms());
             if (d.exec() == QDialog::Accepted) { app.settings.setBackgroundPrograms(d.chosen()); refresh(); }
         });
         content->addWidget(opt);
 
-        auto* check = new Card("FPS-Check");
-        check->body->addWidget(label("Zeigt, was dich wirklich FPS kostet, und misst, was der Boost in deinem Spiel bringt.", "muted", true));
+        auto* check = new Card(tx("FPS-Check"));
+        check->body->addWidget(label(tx("Zeigt, was dich wirklich FPS kostet, und misst, was der Boost in deinem Spiel bringt."), "muted", true));
         m_items = new QVBoxLayout;
         m_items->setSpacing(10);
         check->body->addLayout(m_items);
         auto* mrow = new QHBoxLayout;
-        mrow->addWidget(m_measure = button("Boost-Wirkung messen"));
+        mrow->addWidget(m_measure = button(tx("Boost-Wirkung messen")));
         mrow->addWidget(m_effect = label("", "muted", true), 1);
         mrow->setSpacing(14);
         check->body->addLayout(mrow);
         connect(m_measure, &QPushButton::clicked, this, [this] {
             if (app.meter.state() == BoostMeter::Running) { app.meter.cancel(); return; }
-            if (!app.gaming.configured()) { notify(this, "Boost-Wirkung messen", "Wähle oben zuerst mindestens eine Optimierung aus."); return; }
+            if (!app.gaming.configured()) { notify(this, tx("Boost-Wirkung messen"), tx("Wähle oben zuerst mindestens eine Optimierung aus.")); return; }
             app.meter.start();
         });
         connect(&app.meter, &BoostMeter::changed, this, [this] { refresh(); });
         content->addWidget(check);
 
-        auto* lib = new Card("Spiele");
-        auto* add = button("Spiel hinzufügen …");
-        auto* scan = button("Neu einlesen");
-        m_remove = button("Entfernen");
+        auto* lib = new Card(tx("Spiele"));
+        auto* add = button(tx("Spiel hinzufügen …"));
+        auto* scan = button(tx("Neu einlesen"));
+        m_remove = button(tx("Entfernen"));
         m_remove->setEnabled(false);
         lib->header->addWidget(m_remove);
         lib->header->addWidget(scan);
         lib->header->addWidget(add);
         m_search = new QLineEdit;
-        m_search->setPlaceholderText("Spiele suchen, z. B. Rocket League oder Epic");
-        m_search->setAccessibleName("Spiele suchen");
+        m_search->setPlaceholderText(tx("Spiele suchen, z. B. Rocket League oder Epic"));
+        m_search->setAccessibleName(tx("Spiele suchen"));
         m_search->setClearButtonEnabled(true);
         lib->body->addWidget(m_search);
         lib->body->addWidget(m_count = label("", "muted"));
         connect(m_search, &QLineEdit::textChanged, this, [this] { m_table->clearSelection(); m_table->setCurrentItem(nullptr); filter(); });
-        m_table = new Table({"Spiel", "Quelle", "Ordner", "Auto-Boost"}, 2);
+        m_table = new Table({tx("Spiel"), tx("Quelle"), tx("Ordner"), tx("Auto-Boost")}, 2);
         m_table->setMaxVisibleRows(12);
         m_table->setColumnWidthFixed(3, 100);
         lib->body->addWidget(m_table);
-        m_empty = label("Keine Spiele gefunden. Füge die EXE-Datei eines Spiels von Hand hinzu.", "muted", true);
+        m_empty = label(tx("Keine Spiele gefunden. Füge die EXE-Datei eines Spiels von Hand hinzu."), "muted", true);
         lib->body->addWidget(m_empty);
         content->addWidget(lib);
-        content->addWidget(label("Der Booster greift nicht in Spiele oder Anti-Cheat ein: keine DLL-Injection, keine Speicherzugriffe, keine erzwungenen Prozessabbrüche.", "muted", true));
+        content->addWidget(label(tx("Der Booster greift nicht in Spiele oder Anti-Cheat ein: keine DLL-Injection, keine Speicherzugriffe, keine erzwungenen Prozessabbrüche."), "muted", true));
         content->addStretch();
         connect(scan, &QPushButton::clicked, &app.gaming, &GamingOptimizer::refreshLibrary);
         connect(add, &QPushButton::clicked, this, [this] {
-            const QString f = QFileDialog::getOpenFileName(this, "Spiel auswählen", {}, "Programme (*.exe)");
+            const QString f = QFileDialog::getOpenFileName(this, tx("Spiel auswählen"), {}, tx("Programme (*.exe)"));
             if (f.isEmpty()) return;
             bool ok = false;
-            const QString name = QInputDialog::getText(this, "Spiel hinzufügen", "Name", QLineEdit::Normal, QFileInfo(f).completeBaseName(), &ok);
+            const QString name = QInputDialog::getText(this, tx("Spiel hinzufügen"), "Name", QLineEdit::Normal, QFileInfo(f).completeBaseName(), &ok);
             if (ok && report(app.library.addManual(name, f))) app.gaming.refreshLibrary();
         });
         connect(m_table, &QTableWidget::itemSelectionChanged, this, [this] {
@@ -137,7 +138,7 @@ public:
         });
         connect(m_remove, &QPushButton::clicked, this, [this] {
             const auto* i = m_table->item(m_table->currentRow(), 0);
-            if (!i || !confirm(this, "Spiel entfernen", "„" + i->text() + "“ aus der Liste entfernen? Das Spiel selbst bleibt installiert.", "Entfernen")) return;
+            if (!i || !confirm(this, tx("Spiel entfernen"), tx("„") + i->text() + tx("“ aus der Liste entfernen? Das Spiel selbst bleibt installiert."), tx("Entfernen"))) return;
             app.library.removeManual(i->data(Qt::UserRole).toString());
             app.gaming.refreshLibrary();
         });
@@ -168,7 +169,7 @@ public:
         runAsync(this, [] { return win::powerPlans(); }, [this](const QList<win::PowerPlan>& plans) {
             const QSignalBlocker b(m_plan);
             m_plan->clear();
-            m_plan->addItem("Nicht ändern", "");
+            m_plan->addItem(tx("Nicht ändern"), "");
             for (const auto& p : plans) m_plan->addItem(p.name, p.guid);
             m_plan->setCurrentIndex(std::max(0, m_plan->findData(app.settings.gamingPowerPlan())));
         });
@@ -177,7 +178,7 @@ private:
     void showItems() {
         while (auto* i = m_items->takeAt(0)) { delete i->widget(); delete i; }
         auto items = fpsadvice::fromHardware(m_hw);
-        items.prepend(m_game ? *m_game : fpsadvice::Item{"Spiel noch nicht geprüft", "Spiele mindestens 10 Sekunden mit geöffnetem TITAN BOOST im Hintergrund, dann steht hier, was dein Spiel begrenzt.", false, {}});
+        items.prepend(m_game ? *m_game : fpsadvice::Item{tx("Spiel noch nicht geprüft"), tx("Spiele mindestens 10 Sekunden mit geöffnetem TITAN BOOST im Hintergrund, dann steht hier, was dein Spiel begrenzt."), false, {}});
         std::stable_sort(items.begin(), items.end(), [](const auto& a, const auto& b) { return a.brake > b.brake; });
         for (const auto& i : items) {
             auto* w = new QWidget;
@@ -189,7 +190,7 @@ private:
             if (!i.detail.isEmpty()) v->addWidget(label(i.detail, "muted", true));
             h->addLayout(v, 1);
             if (!i.link.isEmpty()) {
-                auto* b = button("Einstellung öffnen");
+                auto* b = button(tx("Einstellung öffnen"));
                 connect(b, &QPushButton::clicked, this, [url = i.link] { QDesktopServices::openUrl(QUrl(url)); });
                 h->addWidget(b);
             }
@@ -198,25 +199,25 @@ private:
     }
     void refresh() {
         const auto& g = app.gaming;
-        m_title->setText(g.gameRunning() ? g.currentGame().name : "Kein Spiel aktiv");
+        m_title->setText(g.gameRunning() ? g.currentGame().name : tx("Kein Spiel aktiv"));
         QString d;
         if (g.boosted()) d = g.boostLog().join("\n");
-        else if (g.gameRunning()) d = "Das Spiel läuft ohne Boost.";
-        else d = (g.boostLog().isEmpty() ? QString() : g.boostLog().join("\n") + "\n") + (app.settings.autoGameBoost() ? "Der Boost startet automatisch mit dem nächsten Spiel." : "Starte ein Spiel aus der Liste, es wird automatisch erkannt.");
+        else if (g.gameRunning()) d = tx("Das Spiel läuft ohne Boost.");
+        else d = (g.boostLog().isEmpty() ? QString() : g.boostLog().join("\n") + "\n") + (app.settings.autoGameBoost() ? tx("Der Boost startet automatisch mit dem nächsten Spiel.") : tx("Starte ein Spiel aus der Liste, es wird automatisch erkannt."));
         m_detail->setText(d);
-        m_boost->setText(g.boosted() ? "Boost beenden" : "Boost starten");
+        m_boost->setText(g.boosted() ? tx("Boost beenden") : tx("Boost starten"));
         m_boost->setEnabled(g.gameRunning());
         m_auto->setSilently(app.settings.autoGameBoost());
         m_prio->setSilently(app.settings.raiseGamePriority());
         m_busy->setSilently(app.settings.autoBackground());
         const bool measuring = app.meter.state() == BoostMeter::Running, fpsOk = app.fps.status() == FpsMonitor::Status::Running;
-        m_measure->setText(measuring ? "Messung abbrechen" : "Boost-Wirkung messen");
+        m_measure->setText(measuring ? tx("Messung abbrechen") : tx("Boost-Wirkung messen"));
         m_measure->setEnabled(measuring || (g.gameRunning() && fpsOk));
         m_effect->setText(app.meter.state() != BoostMeter::Idle ? app.meter.text() : !fpsOk ? app.fps.statusText()
-                          : "Dauert etwa 50 Sekunden und vergleicht zweimal ohne und mit Boost. Bleib dabei in der gleichen Spielszene.");
+                          : tx("Dauert etwa 50 Sekunden und vergleicht zweimal ohne und mit Boost. Bleib dabei in der gleichen Spielszene."));
         if (m_plan->count()) m_plan->setCurrentIndex(std::max(0, m_plan->findData(app.settings.gamingPowerPlan())));
         const auto n = app.settings.backgroundPrograms().size();
-        m_bg->setText(n ? QString("%1 ausgewählt …").arg(n) : "Auswählen …");
+        m_bg->setText(n ? QString(tx("%1 ausgewählt …")).arg(n) : tx("Auswählen …"));
     }
     void fillGames() {
         const auto& games = app.gaming.games();
@@ -225,12 +226,12 @@ private:
         for (int i = 0; i < games.size(); ++i) {
             const auto& g = games[i];
             m_table->set(i, 0, g.name, g.id);
-            m_table->set(i, 1, g.launcher);
+            m_table->set(i, 1, tx(g.launcher));
             m_table->set(i, 2, QDir::toNativeSeparators(g.directory));
             auto* w = new QWidget;
             auto* h = new QHBoxLayout(w);
             h->setContentsMargins(8, 0, 8, 0);
-            auto* t = new Toggle("Auto-Boost für " + g.name);
+            auto* t = new Toggle(tx("Auto-Boost für ") + g.name);
             t->setSilently(app.settings.gameEnabled(g.id));
             connect(t, &Toggle::toggled, this, [this, id = g.id](bool on) { app.settings.setGameEnabled(id, on); });
             h->addWidget(t);
@@ -251,11 +252,11 @@ private:
         }
         m_search->setVisible(!games.isEmpty());
         m_count->setVisible(!games.isEmpty());
-        m_count->setText(q.isEmpty() ? QString("%1 Spiele").arg(games.size()) : QString("%1 von %2 Spielen").arg(hits).arg(games.size()));
+        m_count->setText(q.isEmpty() ? QString(tx("%1 Spiele")).arg(games.size()) : QString(tx("%1 von %2 Spielen")).arg(hits).arg(games.size()));
         m_table->setVisible(hits > 0);
         m_empty->setVisible(!hits);
-        m_empty->setText(games.isEmpty() ? "Keine Spiele gefunden. Füge die EXE-Datei eines Spiels von Hand hinzu."
-                                         : "Kein Spiel passt zu „" + q + "“. Fehlt es, füge seine EXE-Datei von Hand hinzu.");
+        m_empty->setText(games.isEmpty() ? tx("Keine Spiele gefunden. Füge die EXE-Datei eines Spiels von Hand hinzu.")
+                                         : tx("Kein Spiel passt zu „") + q + tx("“. Fehlt es, füge seine EXE-Datei von Hand hinzu."));
     }
     QLabel *m_title, *m_detail, *m_empty, *m_count;
     QLineEdit* m_search;

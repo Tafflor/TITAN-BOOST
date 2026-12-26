@@ -1,4 +1,5 @@
 #pragma once
+#include "titan/core/Language.h"
 #include <QString>
 #include <utility>
 
@@ -19,7 +20,7 @@ struct ValueResult {
     Result result;
     T value{};
 
-    ValueResult() : result(Result::fail("Interner Fehler. Details stehen im Protokoll.")) {}
+    ValueResult() : result(Result::fail(tx("Interner Fehler. Details stehen im Protokoll."))) {}
     ValueResult(T v) : value(std::move(v)) {}
     ValueResult(Result r) : result(std::move(r)) {}
     explicit operator bool() const { return static_cast<bool>(result); }

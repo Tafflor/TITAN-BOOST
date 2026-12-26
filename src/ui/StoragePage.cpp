@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/core/Async.h"
 #include "titan/monitoring/SystemInfo.h"
 #include "titan/optimization/StorageTree.h"
@@ -17,7 +18,7 @@ public:
         p->setRenderHint(QPainter::Antialiasing);
         p->setPen(Qt::NoPen);
         const QRectF bar(o.rect.left() + 8, o.rect.center().y() - 3, o.rect.width() - 76, 7);
-        p->setBrush(QColor(0x10, 0x13, 0x1a));
+        p->setBrush(color::track);
         p->drawRoundedRect(bar, 3.5, 3.5);
         if (v > 0.002) {
             p->setBrush(color::cpu);
@@ -31,18 +32,18 @@ public:
 
 class StoragePage : public Page {
 public:
-    explicit StoragePage(Application& a) : Page(a, "Speicher", "Zeigt, was deine Laufwerke füllt, und räumt es gezielt weg") {
-        auto* pick = new Card("Was soll gemessen werden?");
+    explicit StoragePage(Application& a) : Page(a, tx("Speicher"), tx("Zeigt, was deine Laufwerke füllt, und räumt es gezielt weg")) {
+        auto* pick = new Card(tx("Was soll gemessen werden?"));
         m_drives = new QHBoxLayout;
         m_drives->setSpacing(10);
         auto* row = new QHBoxLayout;
         row->addLayout(m_drives);
-        row->addWidget(m_folder = button("Ordner wählen …"));
-        row->addWidget(m_cancelBtn = button("Abbrechen"));
+        row->addWidget(m_folder = button(tx("Ordner wählen …")));
+        row->addWidget(m_cancelBtn = button(tx("Abbrechen")));
         m_cancelBtn->hide();
         row->addStretch();
         pick->body->addLayout(row);
-        m_state = label("Wähle ein Laufwerk. Beim Messen wird nichts verändert.", "muted", true);
+        m_state = label(tx("Wähle ein Laufwerk. Beim Messen wird nichts verändert."), "muted", true);
         pick->body->addWidget(m_state);
         pick->body->addWidget(m_bar = new QProgressBar);
         m_bar->setTextVisible(false);
@@ -52,7 +53,7 @@ public:
 
         m_card = new Card;
         auto* tabs = new QButtonGroup(this);
-        for (const char* t : {"Ordner", "Größte Dateien", "Dateitypen"}) {
+        for (const QString& t : {tx("Ordner"), tx("Größte Dateien"), tx("Dateitypen")}) {
             auto* b = button(t);
             b->setCheckable(true);
             tabs->addButton(b, tabs->buttons().size());
@@ -66,7 +67,7 @@ public:
         m_tree->setUniformRowHeights(true);
         m_tree->setSelectionMode(QAbstractItemView::ExtendedSelection);
         m_tree->setItemDelegateForColumn(TreeModel::Share, new ShareDelegate(this));
-        m_tree->setAccessibleName("Ordnerbaum");
+        m_tree->setAccessibleName(tx("Ordnerbaum"));
         m_tree->header()->setStretchLastSection(false);
         m_tree->header()->setSectionResizeMode(QHeaderView::Fixed);
         m_tree->header()->setSectionResizeMode(TreeModel::Name, QHeaderView::Stretch);
@@ -75,10 +76,10 @@ public:
         m_tree->setSortingEnabled(true);
         m_views->addWidget(m_tree);
         m_files = new QTreeWidget;
-        m_files->setHeaderLabels({"Datei", "Größe", "Geändert", "Ordner"});
+        m_files->setHeaderLabels({tx("Datei"), tx("Größe"), tx("Geändert"), tx("Ordner")});
         m_files->setSelectionMode(QAbstractItemView::ExtendedSelection);
         m_types = new QTreeWidget;
-        m_types->setHeaderLabels({"Endung", "Größe", "Dateien"});
+        m_types->setHeaderLabels({tx("Endung"), tx("Größe"), tx("Dateien")});
         m_types->setSelectionMode(QAbstractItemView::NoSelection);
         for (auto* w : {m_files, m_types}) {
             w->setRootIsDecorated(false);
@@ -93,10 +94,10 @@ public:
         m_views->setMinimumHeight(300);
         m_views->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Ignored);   // fuellt den Platz, statt die Seite zu verlaengern
         auto* acts = new QHBoxLayout;
-        m_show = button("Im Explorer zeigen");
-        m_copy = button("Pfad kopieren");
-        m_move = button("Verschieben …");
-        m_delete = button("In den Papierkorb …", "primary");
+        m_show = button(tx("Im Explorer zeigen"));
+        m_copy = button(tx("Pfad kopieren"));
+        m_move = button(tx("Verschieben …"));
+        m_delete = button(tx("In den Papierkorb …"), "primary");
         for (auto* b : {m_show, m_copy}) acts->addWidget(b);
         acts->addStretch();
         for (auto* b : {m_move, m_delete}) acts->addWidget(b);
@@ -106,12 +107,12 @@ public:
         m_card->body->addWidget(m_views, 1);
         m_card->hide();
         content->addWidget(m_card, 1);
-        content->addWidget(m_hint = label("Windows, installierte Programme und Profilordner sind gegen Löschen gesperrt. Dateien mit Hardlinks zählt die Messung mehrfach, deshalb wirkt der Windows-Ordner größer, als er ist.", "muted", true));
+        content->addWidget(m_hint = label(tx("Windows, installierte Programme und Profilordner sind gegen Löschen gesperrt. Dateien mit Hardlinks zählt die Messung mehrfach, deshalb wirkt der Windows-Ordner größer, als er ist."), "muted", true));
         content->addStretch(0);
 
         connect(tabs, &QButtonGroup::idClicked, this, [this](int i) { m_views->setCurrentIndex(i); selectionChanged(); });
         connect(m_folder, &QPushButton::clicked, this, [this] {
-            const QString d = QFileDialog::getExistingDirectory(this, "Ordner wählen", QDir::homePath());
+            const QString d = QFileDialog::getExistingDirectory(this, tx("Ordner wählen"), QDir::homePath());
             if (!d.isEmpty()) scan(d, 0, 6);
         });
         connect(m_cancelBtn, &QPushButton::clicked, this, [this] { m_progress->cancel = true; m_cancelBtn->setEnabled(false); });
@@ -145,8 +146,8 @@ private:
             m_driveButtons.clear();
             for (const auto& v : l) {
                 if (v.root.size() != 3) continue;
-                const QString type = !v.rotational ? "Laufwerk" : *v.rotational ? "HDD" : "SSD";
-                auto* b = button(QString("%1 %2  ·  %3 frei").arg(type, v.root.left(2), formatBytes(double(v.free))));
+                const QString type = !v.rotational ? tx("Laufwerk") : *v.rotational ? "HDD" : "SSD";
+                auto* b = button(QString(tx("%1 %2  ·  %3 frei")).arg(type, v.root.left(2), formatBytes(double(v.free))));
                 b->setEnabled(!m_busy);
                 connect(b, &QPushButton::clicked, this, [this, v] { scan(v.root, v.total - v.free, v.rotational.value_or(false) ? 2 : 8); });
                 m_drives->addWidget(b);
@@ -162,7 +163,7 @@ private:
     }
     void progress() {
         const quint64 b = m_progress->bytes;
-        m_state->setText(QString("%1 mit %2 gemessen …").arg(fileCount(m_progress->files), formatBytes(double(b))));
+        m_state->setText(QString(tx("%1 mit %2 gemessen …")).arg(fileCount(m_progress->files), formatBytes(double(b))));
         if (m_expected) m_bar->setValue(int(std::min<quint64>(b * 1000 / m_expected, 990)));
     }
     void scan(const QString& path, quint64 expected, int threads) {
@@ -187,7 +188,7 @@ private:
             m_cancelBtn->hide();
             m_data = t;
             setBusy(false);
-            if (!t) { m_state->setText(m_progress->cancel ? "Abgebrochen." : "Dieser Ordner lässt sich nicht lesen."); return; }
+            if (!t) { m_state->setText(m_progress->cancel ? tx("Abgebrochen.") : tx("Dieser Ordner lässt sich nicht lesen.")); return; }
             m_state->setText(summary());
             m_card->show();
             m_model->setTree(t);
@@ -199,15 +200,15 @@ private:
     }
     QString summary() const {
         const auto& r = m_data->node(0);
-        QString s = QString("Gemessen in %1  ·  %2 in %3").arg(m_data->path(0), formatBytes(double(r.size)), fileCount(r.files));
-        if (m_data->denied()) s += QString(". %1 Ordner sind ohne Administratorrechte nicht lesbar und fehlen in der Summe").arg(count(m_data->denied()));
+        QString s = QString(tx("Gemessen in %1  ·  %2 in %3")).arg(m_data->path(0), formatBytes(double(r.size)), fileCount(r.files));
+        if (m_data->denied()) s += QString(tx(". %1 Ordner sind ohne Administratorrechte nicht lesbar und fehlen in der Summe")).arg(count(m_data->denied()));
         return s + ".";
     }
     void fillLists() {
         m_files->clear();
         for (const quint32 i : m_data->largestFiles(200)) {
             const auto& n = m_data->node(i);
-            auto* it = new QTreeWidgetItem(m_files, {m_data->name(i), formatBytes(double(n.size)), QLocale(QLocale::German).toString(QDateTime::fromSecsSinceEpoch(n.modified).date(), "dd.MM.yyyy"), m_data->path(n.parent)});
+            auto* it = new QTreeWidgetItem(m_files, {m_data->name(i), formatBytes(double(n.size)), numberLocale().toString(QDateTime::fromSecsSinceEpoch(n.modified).date(), tx("dd.MM.yyyy")), m_data->path(n.parent)});
             it->setData(0, Qt::UserRole, i);
             it->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
             it->setToolTip(0, m_data->path(i));
@@ -217,7 +218,7 @@ private:
         for (auto i = m_data->types().cbegin(); i != m_data->types().cend(); ++i) types << qMakePair(i.key(), i.value());
         std::sort(types.begin(), types.end(), [](const auto& a, const auto& b) { return a.second.bytes > b.second.bytes; });
         for (const auto& [ext, t] : types.first(std::min<qsizetype>(types.size(), 100))) {
-            auto* it = new QTreeWidgetItem(m_types, {ext.isEmpty() ? "ohne Endung" : "." + ext, formatBytes(double(t.bytes)), count(t.files)});
+            auto* it = new QTreeWidgetItem(m_types, {ext.isEmpty() ? tx("ohne Endung") : "." + ext, formatBytes(double(t.bytes)), count(t.files)});
             for (int c : {1, 2}) it->setTextAlignment(c, Qt::AlignRight | Qt::AlignVCenter);
         }
         selectionChanged();
@@ -242,8 +243,8 @@ private:
         m_copy->setEnabled(!l.isEmpty());
         m_move->setEnabled(false);
         m_delete->setEnabled(false);
-        const QString text = l.isEmpty() ? QString("Wähle Ordner oder Dateien aus, mehrere mit Strg oder Umschalt.")
-            : QString("%1 ausgewählt, %2").arg(l.size() == 1 ? "1 Eintrag" : count(quint64(l.size())) + " Einträge", formatBytes(double(bytes(l))));
+        const QString text = l.isEmpty() ? QString(tx("Wähle Ordner oder Dateien aus, mehrere mit Strg oder Umschalt."))
+            : QString(tx("%1 ausgewählt, %2")).arg(l.size() == 1 ? tx("1 Eintrag") : count(quint64(l.size())) + tx(" Einträge"), formatBytes(double(bytes(l))));
         m_info->setText(text);
         if (l.isEmpty() || m_busy) return;
         // Die Pruefung greift auf den Datentraeger zu und laeuft deshalb im Hintergrund.
@@ -259,40 +260,40 @@ private:
     }
     QString listing(const QStringList& p) const {
         QString s = p.first(std::min<qsizetype>(p.size(), 8)).join("\n");
-        return p.size() > 8 ? s + QString("\n… und %1 weitere").arg(p.size() - 8) : s;
+        return p.size() > 8 ? s + QString(tx("\n… und %1 weitere")).arg(p.size() - 8) : s;
     }
     static QString appWarning(const QStringList& p) {
-        for (const auto& x : p) if (x.contains("\\AppData\\", Qt::CaseInsensitive)) return "\n\nAchtung: In AppData speichern Programme Einstellungen, Anmeldungen und Spielstände.";
+        for (const auto& x : p) if (x.contains("\\AppData\\", Qt::CaseInsensitive)) return tx("\n\nAchtung: In AppData speichern Programme Einstellungen, Anmeldungen und Spielstände.");
         return {};
     }
     void deleteSelected() {
         const auto l = selected();
         const auto p = paths(l);
-        if (l.isEmpty() || !confirm(this, "In den Papierkorb legen", QString("%1 in den Papierkorb legen?\n\n%2%3\n\nSpiele und Programme entfernst du besser über ihren Launcher oder die Windows-Einstellungen. Der Platz wird erst frei, wenn du den Papierkorb leerst. Bis dahin kannst du alles wiederherstellen.")
-                .arg(formatBytes(double(bytes(l))), listing(p), appWarning(p)), "In den Papierkorb")) return;
+        if (l.isEmpty() || !confirm(this, tx("In den Papierkorb legen"), QString(tx("%1 in den Papierkorb legen?\n\n%2%3\n\nSpiele und Programme entfernst du besser über ihren Launcher oder die Windows-Einstellungen. Der Platz wird erst frei, wenn du den Papierkorb leerst. Bis dahin kannst du alles wiederherstellen."))
+                .arg(formatBytes(double(bytes(l))), listing(p), appWarning(p)), tx("In den Papierkorb"))) return;
         run(l, p, {});
     }
     void moveSelected() {
         const auto l = selected();
         const auto p = paths(l);
         if (l.isEmpty()) return;
-        const QString to = QFileDialog::getExistingDirectory(this, "Zielordner wählen", {});
+        const QString to = QFileDialog::getExistingDirectory(this, tx("Zielordner wählen"), {});
         if (to.isEmpty()) return;
-        if (const QString why = storage::targetReason(to); !why.isEmpty()) { notify(this, "Verschieben nicht möglich", why); return; }
-        if (!confirm(this, "Verschieben", QString("%1 verschieben nach %2?\n\n%3%4\n\nProgramme und Spiele finden verschobene Dateien meist nicht mehr. Nutze für sie die Verschieben-Funktion des Launchers.")
-                .arg(formatBytes(double(bytes(l))), QDir::toNativeSeparators(to), listing(p), appWarning(p)), "Verschieben")) return;
+        if (const QString why = storage::targetReason(to); !why.isEmpty()) { notify(this, tx("Verschieben nicht möglich"), why); return; }
+        if (!confirm(this, tx("Verschieben"), QString(tx("%1 verschieben nach %2?\n\n%3%4\n\nProgramme und Spiele finden verschobene Dateien meist nicht mehr. Nutze für sie die Verschieben-Funktion des Launchers."))
+                .arg(formatBytes(double(bytes(l))), QDir::toNativeSeparators(to), listing(p), appWarning(p)), tx("Verschieben"))) return;
         run(l, p, to);
     }
     void run(const QList<quint32>& l, const QStringList& p, const QString& target) {
         setBusy(true);
-        m_state->setText(target.isEmpty() ? "Einträge werden in den Papierkorb gelegt …" : "Einträge werden verschoben …");
+        m_state->setText(target.isEmpty() ? tx("Einträge werden in den Papierkorb gelegt …") : tx("Einträge werden verschoben …"));
         runAsync(this, [p, target, w = reinterpret_cast<void*>(window()->winId())] { return target.isEmpty() ? storage::recycle(p, w) : storage::move(p, target, w); },
                  [this, l, p, target](const storage::Outcome& o) {
             quint64 freed = 0;
             for (int i = 0; i < l.size(); ++i) if (o.done.contains(p[i])) { freed += m_data->node(l[i]).size; m_model->remove(l[i]); }
             setBusy(false);
             fillLists();
-            m_state->setText(QString(target.isEmpty() ? "%1 liegen im Papierkorb. Leeren kannst du ihn im Reiniger. " : "%1 verschoben. ").arg(formatBytes(double(freed))) + summary());
+            m_state->setText(QString(target.isEmpty() ? tx("%1 liegen im Papierkorb. Leeren kannst du ihn im Reiniger. ") : tx("%1 verschoben. ")).arg(formatBytes(double(freed))) + summary());
             loadDrives();
             if (!o.result) report(o.result);
         });

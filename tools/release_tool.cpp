@@ -1,6 +1,6 @@
 // Nur fuer den Herausgeber: erzeugt den Signaturschluessel und signiert Updates.
 //   titan_release keygen <Schluesseldatei> <update_key.inc>
-//   titan_release sign   <Schluesseldatei> <Setup.exe> <Version> <changelog.txt> <Zielordner>
+//   titan_release sign   <Schluesseldatei> <Setup.exe> <Version> <changelog.txt> <changelog_en.txt> <Zielordner>
 #include "titan/core/Changelog.h"
 #include "titan/core/Updater.h"
 #include "titan/platform/WinUtil.h"
@@ -38,22 +38,23 @@ int main(int argc, char** argv) {
         puts("Schluessel erzeugt.");
         return 0;
     }
-    if (a.value(1) == "sign" && a.size() == 7) {
+    if (a.value(1) == "sign" && a.size() == 8) {
         const QByteArray setup = read(a[3]), priv = protect(read(a[2]), false);
         if (setup.isEmpty()) return fail("Setup nicht gefunden.");
         if (priv.isEmpty()) return fail("Signaturschluessel nicht lesbar. Er gehoert zu dem Windows-Konto, das ihn erzeugt hat.");
-        const auto log = parseChangelog(QString::fromUtf8(read(a[5])));
+        const auto log = parseChangelog(QString::fromUtf8(read(a[5]))), en = parseChangelog(QString::fromUtf8(read(a[6])));
         if (log.isEmpty() || log[0].version != a[4] || log[0].items.isEmpty()) return fail("Oben in changelog.txt fehlen die Neuheiten dieser Version.");
-        const QByteArray m = QJsonDocument(QJsonObject{{"version", a[4]}, {"size", setup.size()}, {"notes", "• " + log[0].items.join("\n• ")},
+        if (en.isEmpty() || en[0].version != a[4] || en[0].items.size() != log[0].items.size()) return fail("In changelog_en.txt fehlen die Neuheiten dieser Version.");
+        const QByteArray m = QJsonDocument(QJsonObject{{"version", a[4]}, {"size", setup.size()}, {"notes", "• " + log[0].items.join("\n• ")}, {"notesEn", "• " + en[0].items.join("\n• ")},
             {"sha256", QString::fromLatin1(QCryptographicHash::hash(setup, QCryptographicHash::Sha256).toHex())}}).toJson();
         const QByteArray sig = signature::sign(m, priv);
         if (!Updater::parse(m, sig, Updater::defaultKey(), "0.0.0")) return fail("Der Schluessel passt nicht zu resources/update_key.inc.");
-        const QString out = a[6];
+        const QString out = a[7];
         QDir().mkpath(out);
         const QString exe = out + "/" + "TitanBoost-" + a[4] + "-Setup.exe";
         if (!write(exe, setup) || !write(out + "/update.json", m) || !write(out + "/update.json.sig", sig.toBase64() + "\n")) return fail("Ausgabe nicht gespeichert.");
         puts("Update signiert.");
         return 0;
     }
-    return fail("Aufruf: keygen <Schluessel> <inc> | sign <Schluessel> <Setup> <Version> <Changelog> <Ziel>");
+    return fail("Aufruf: keygen <Schluessel> <inc> | sign <Schluessel> <Setup> <Version> <Changelog> <Changelog englisch> <Ziel>");
 }

@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/optimization/StorageTree.h"
 #include "titan/core/Logger.h"
 #include "titan/platform/WinUtil.h"
@@ -243,33 +244,33 @@ QString treeReason(const QString& p) {
                                          "pagefile.sys", "hiberfil.sys", "swapfile.sys", "bootmgr", "bootnxt", "dumpstack.log", "dumpstack.log.tmp"};
     static const QSet<QString> programTop{"program files", "program files (x86)", "programme", "programdata", "windowsapps"};
     const QString top = p.section('\\', 1, 1);
-    if (systemTop.contains(top) || within(p, native(win::windowsDir()).toLower())) return "Gehört zu Windows.";
-    if (programTop.contains(top)) return "Gehört zu installierten Programmen. Entferne sie über die Windows-Einstellungen unter „Apps“.";
-    if (within(p, native(QCoreApplication::applicationDirPath()).toLower())) return "Gehört zu TITAN BOOST.";
+    if (systemTop.contains(top) || within(p, native(win::windowsDir()).toLower())) return tx("Gehört zu Windows.");
+    if (programTop.contains(top)) return tx("Gehört zu installierten Programmen. Entferne sie über die Windows-Einstellungen unter „Apps“.");
+    if (within(p, native(QCoreApplication::applicationDirPath()).toLower())) return tx("Gehört zu TITAN BOOST.");
     const QStringList s = p.split('\\');
     if (s.value(1) == "users") {
-        if (s.size() == 4 && s[3].startsWith("ntuser")) return "Gehört zum Windows-Benutzerprofil.";
-        if (s.value(2) == "default" || s.value(2) == "all users") return "Gehört zu Windows.";
-        if (s.value(3) == "appdata" && (s.value(5) == "microsoft" || (s.value(4) == "local" && s.value(5) == "packages"))) return "Enthält Daten von Windows und seinen Apps.";
-        if (s.value(3) == "appdata" && s.value(4) == "local" && s.value(5) == "programs") return "Gehört zu installierten Programmen. Entferne sie über die Windows-Einstellungen unter „Apps“.";
-        if (s.value(3) == "appdata" && s.value(4) == "local" && s.value(5) == "titanboost") return "Enthält die Sicherungen von TITAN BOOST.";
+        if (s.size() == 4 && s[3].startsWith("ntuser")) return tx("Gehört zum Windows-Benutzerprofil.");
+        if (s.value(2) == "default" || s.value(2) == "all users") return tx("Gehört zu Windows.");
+        if (s.value(3) == "appdata" && (s.value(5) == "microsoft" || (s.value(4) == "local" && s.value(5) == "packages"))) return tx("Enthält Daten von Windows und seinen Apps.");
+        if (s.value(3) == "appdata" && s.value(4) == "local" && s.value(5) == "programs") return tx("Gehört zu installierten Programmen. Entferne sie über die Windows-Einstellungen unter „Apps“.");
+        if (s.value(3) == "appdata" && s.value(4) == "local" && s.value(5) == "titanboost") return tx("Enthält die Sicherungen von TITAN BOOST.");
     }
     return {};
 }
 /// Der Ordner selbst ist tabu, sein Inhalt nicht unbedingt.
 QString selfReason(const QString& p) {
-    if (p.size() <= 2) return "Ein ganzes Laufwerk lässt sich hier nicht löschen.";
+    if (p.size() <= 2) return tx("Ein ganzes Laufwerk lässt sich hier nicht löschen.");
     const QStringList s = p.split('\\');
-    if (s.value(1) == "users" && (s.size() <= 3 || (s[3] == "appdata" && s.size() <= 5))) return "Der Ordner gehört zum Benutzerprofil. Seinen Inhalt kannst du einzeln verwalten.";
+    if (s.value(1) == "users" && (s.size() <= 3 || (s[3] == "appdata" && s.size() <= 5))) return tx("Der Ordner gehört zum Benutzerprofil. Seinen Inhalt kannst du einzeln verwalten.");
     using S = QStandardPaths;
     for (auto loc : {S::HomeLocation, S::DesktopLocation, S::DocumentsLocation, S::DownloadLocation, S::PicturesLocation, S::MusicLocation, S::MoviesLocation, S::TempLocation})
-        if (within(native(S::writableLocation(loc)).toLower(), p)) return "Der Ordner gehört zum Benutzerprofil. Seinen Inhalt kannst du einzeln verwalten.";
+        if (within(native(S::writableLocation(loc)).toLower(), p)) return tx("Der Ordner gehört zum Benutzerprofil. Seinen Inhalt kannst du einzeln verwalten.");
     for (const QString& own : {native(QCoreApplication::applicationDirPath()), native(win::windowsDir())})
-        if (within(own.toLower(), p)) return "Darin liegen geschützte Programme.";
+        if (within(own.toLower(), p)) return tx("Darin liegen geschützte Programme.");
     return {};
 }
 
-Result com(HRESULT hr, const char* what) {
+Result com(HRESULT hr, const QString& what) {
     return SUCCEEDED(hr) ? Result::success() : Result::fail(QString("%1: %2").arg(what, win::errorText(DWORD(hr))));
 }
 
@@ -296,14 +297,14 @@ Outcome operate(const QStringList& paths, const QString& target, void* owner, bo
             hr = target.isEmpty() ? op->DeleteItem(item.Get(), nullptr) : op->MoveItem(item.Get(), dest.Get(), nullptr, nullptr);
             if (SUCCEEDED(hr)) queued << p;
         }
-        if (SUCCEEDED(hr) && queued.isEmpty()) { o.result = Result::fail("Die Einträge gibt es nicht mehr."); return; }
+        if (SUCCEEDED(hr) && queued.isEmpty()) { o.result = Result::fail(tx("Die Einträge gibt es nicht mehr.")); return; }
         if (SUCCEEDED(hr)) hr = op->PerformOperations();
         BOOL aborted = FALSE;
         if (op) op->GetAnyOperationsAborted(&aborted);
         for (const auto& p : queued) if (GetFileAttributesW(win::w("\\\\?\\" + p)) == INVALID_FILE_ATTRIBUTES && (GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND)) o.done << p;
         if (o.done.size() == paths.size()) return;
-        if (aborted || hr == HRESULT_FROM_WIN32(ERROR_CANCELLED)) o.result = Result::fail("Abgebrochen. Ein Teil der Einträge ist noch da.");
-        else o.result = FAILED(hr) ? com(hr, "Windows meldet") : Result::fail("Nicht alle Einträge ließen sich bearbeiten. Vielleicht sind Dateien geöffnet.");
+        if (aborted || hr == HRESULT_FROM_WIN32(ERROR_CANCELLED)) o.result = Result::fail(tx("Abgebrochen. Ein Teil der Einträge ist noch da."));
+        else o.result = FAILED(hr) ? com(hr, tx("Windows meldet")) : Result::fail(tx("Nicht alle Einträge ließen sich bearbeiten. Vielleicht sind Dateien geöffnet."));
     }).join();
     return o;
 }
@@ -320,7 +321,7 @@ QStringList allowed(const QStringList& paths, Outcome& o) {
 
 QString blockReason(const QString& raw) {
     const QString p = native(raw);
-    if (!isLocal(p)) return "Nur Dateien auf diesem PC lassen sich verwalten.";
+    if (!isLocal(p)) return tx("Nur Dateien auf diesem PC lassen sich verwalten.");
     const QString real = realPath(p);
     for (const QString& c : {p.toLower(), real.toLower()}) {
         if (c.isEmpty()) continue;
@@ -328,14 +329,14 @@ QString blockReason(const QString& raw) {
         if (const QString r = selfReason(c); !r.isEmpty()) return r;
     }
     const DWORD a = GetFileAttributesW(win::w("\\\\?\\" + p));
-    if (a == INVALID_FILE_ATTRIBUTES) return "Der Eintrag ist nicht mehr da oder nicht lesbar.";
-    if (real.isEmpty() && (a & FILE_ATTRIBUTE_SYSTEM)) return "Windows hat den Eintrag geschützt.";
-    if ((a & FILE_ATTRIBUTE_SYSTEM) && (!(a & FILE_ATTRIBUTE_DIRECTORY) || (a & FILE_ATTRIBUTE_HIDDEN))) return "Windows hat den Eintrag als Systemdatei markiert.";
+    if (a == INVALID_FILE_ATTRIBUTES) return tx("Der Eintrag ist nicht mehr da oder nicht lesbar.");
+    if (real.isEmpty() && (a & FILE_ATTRIBUTE_SYSTEM)) return tx("Windows hat den Eintrag geschützt.");
+    if ((a & FILE_ATTRIBUTE_SYSTEM) && (!(a & FILE_ATTRIBUTE_DIRECTORY) || (a & FILE_ATTRIBUTE_HIDDEN))) return tx("Windows hat den Eintrag als Systemdatei markiert.");
     return {};
 }
 QString targetReason(const QString& raw) {
     const QString p = native(raw);
-    if (!isLocal(p) || !QFileInfo(p + "\\").isDir()) return "Bitte einen vorhandenen Ordner auf diesem PC wählen.";
+    if (!isLocal(p) || !QFileInfo(p + "\\").isDir()) return tx("Bitte einen vorhandenen Ordner auf diesem PC wählen.");
     if (const QString r = treeReason(p.toLower()); !r.isEmpty()) return r;
     return treeReason(realPath(p).toLower());
 }
@@ -356,7 +357,7 @@ Outcome move(const QStringList& paths, const QString& dir, void* owner, bool sil
     const QString target = native(dir);
     for (const auto& p : l)
         if (within(target.toLower(), p.toLower()) || QFileInfo(p).path().compare(QDir::fromNativeSeparators(target.size() == 2 ? target + "\\" : target), Qt::CaseInsensitive) == 0) {
-            blocked.result = Result::fail("Das Ziel liegt im selben Ordner.");
+            blocked.result = Result::fail(tx("Das Ziel liegt im selben Ordner."));
             return blocked;
         }
     const auto o = operate(l, target.size() == 2 ? target + "\\" : target, owner, silent);

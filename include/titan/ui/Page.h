@@ -49,8 +49,8 @@ private:
     int m_samples = 0;
 };
 
-/// Zusammenfassung einer Spielsitzung mit Vergleich zur vorigen Runde.
-void showReport(QWidget* parent, Application& app, qint64 session);
+/// Diagramme einer Sitzung.
+void showHistory(QWidget* parent, const GameSession& s);
 
 Page* createDashboard(Application& app);
 Page* createBoostPage(Application& app);
@@ -64,6 +64,7 @@ Page* createCleanerPage(Application& app);
 Page* createStartupPage(Application& app);
 Page* createNetworkPage(Application& app);
 Page* createMonitorPage(Application& app);
+Page* createReportsPage(Application& app);
 Page* createBenchmarkPage(Application& app);
 Page* createRestorePage(Application& app);
 Page* createSettingsPage(Application& app);

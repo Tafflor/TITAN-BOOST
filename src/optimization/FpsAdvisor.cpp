@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/optimization/FpsAdvisor.h"
 #include "titan/monitoring/SystemInfo.h"
 #include "titan/platform/WinUtil.h"
@@ -45,32 +46,32 @@ QList<Item> fromHardware(const Hardware& h) {
     }
     if (rated && h.ramSpeed) {
         if (h.ramSpeed < rated * 0.93)
-            l << Item{QString("Dein RAM läuft mit %1 statt %2 MT/s").arg(h.ramSpeed).arg(rated),
-                      "Das kostet in vielen Spielen spürbar FPS. Schalte im BIOS das Speicherprofil XMP, DOCP oder EXPO ein. TITAN BOOST ändert das BIOS nicht. "
-                      "Startet der PC danach nicht stabil, stelle das Profil wieder aus.", true, {}};
-        else l << Item{QString("RAM läuft mit vollem Takt (%1 MT/s)").arg(h.ramSpeed), {}, false, {}};
+            l << Item{QString(tx("Dein RAM läuft mit %1 statt %2 MT/s")).arg(h.ramSpeed).arg(rated),
+                      tx("Das kostet in vielen Spielen spürbar FPS. Schalte im BIOS das Speicherprofil XMP, DOCP oder EXPO ein. TITAN BOOST ändert das BIOS nicht. "
+                      "Startet der PC danach nicht stabil, stelle das Profil wieder aus."), true, {}};
+        else l << Item{QString(tx("RAM läuft mit vollem Takt (%1 MT/s)")).arg(h.ramSpeed), {}, false, {}};
     }
     if (h.hz > 1 && h.maxHz > h.hz + 5)
-        l << Item{QString("Dein Monitor läuft mit %1 statt %2 Hz").arg(h.hz).arg(h.maxHz), "Mehr Bilder kann er erst zeigen, wenn du die Bildwiederholrate in Windows erhöhst.", true, "ms-settings:display-advanced"};
-    else if (h.hz > 1) l << Item{QString("Monitor läuft mit seiner höchsten Bildrate (%1 Hz)").arg(h.hz), {}, false, {}};
-    if (h.recording) l << Item{"Windows nimmt im Hintergrund dein Spiel auf", "Die Aufnahme kostet Leistung. Schalte sie aus, wenn du sie nicht brauchst.", true, "ms-settings:gaming-gamedvr"};
-    else l << Item{"Keine Hintergrundaufnahme durch Windows", {}, false, {}};
+        l << Item{QString(tx("Dein Monitor läuft mit %1 statt %2 Hz")).arg(h.hz).arg(h.maxHz), tx("Mehr Bilder kann er erst zeigen, wenn du die Bildwiederholrate in Windows erhöhst."), true, "ms-settings:display-advanced"};
+    else if (h.hz > 1) l << Item{QString(tx("Monitor läuft mit seiner höchsten Bildrate (%1 Hz)")).arg(h.hz), {}, false, {}};
+    if (h.recording) l << Item{tx("Windows nimmt im Hintergrund dein Spiel auf"), tx("Die Aufnahme kostet Leistung. Schalte sie aus, wenn du sie nicht brauchst."), true, "ms-settings:gaming-gamedvr"};
+    else l << Item{tx("Keine Hintergrundaufnahme durch Windows"), {}, false, {}};
     return l;
 }
 
 std::optional<Item> fromGame(double fps, std::optional<double> gpu, std::optional<double> cpu, int hz) {
     if (fps < 5 || !gpu) return std::nullopt;
     const QString now = QString("%1 FPS, GPU %2 %").arg(formatNumber(fps, 0), formatNumber(*gpu, 0));
-    if (*gpu >= 93) return Item{"Die Grafikkarte ist ausgelastet (" + now + ")", "Mehr FPS bringen niedrigere Grafikdetails, eine kleinere Auflösung oder DLSS/FSR im Spiel.", true, {}};
+    if (*gpu >= 93) return Item{tx("Die Grafikkarte ist ausgelastet (") + now + ")", tx("Mehr FPS bringen niedrigere Grafikdetails, eine kleinere Auflösung oder DLSS/FSR im Spiel."), true, {}};
     if (*gpu >= 80) return std::nullopt;
     QList<int> caps{30, 60, 120, 144, 165, 240, 250, 300, 360};
     if (hz > 1) caps << hz;
     for (int c : caps)
         if (std::abs(fps - c) <= std::max(1.0, c * 0.015))
-            return Item{QString("Vermutlich begrenzt ein FPS-Limit bei etwa %1 (%2)").arg(c).arg(now),
-                        "Die Grafikkarte hat noch Luft. Erhöhe im Spiel die maximalen FPS und schalte VSync aus. Prüfe auch ein Limit im Grafiktreiber.", true, {}};
-    return Item{"Prozessor, RAM oder ein FPS-Limit bremst (" + now + (cpu ? ", CPU " + formatNumber(*cpu, 0) + " %" : QString()) + ")",
-                "Die Grafikkarte hat noch Luft. Hier helfen der Boost, voller RAM-Takt und weniger Programme im Hintergrund.", true, {}};
+            return Item{QString(tx("Vermutlich begrenzt ein FPS-Limit bei etwa %1 (%2)")).arg(c).arg(now),
+                        tx("Die Grafikkarte hat noch Luft. Erhöhe im Spiel die maximalen FPS und schalte VSync aus. Prüfe auch ein Limit im Grafiktreiber."), true, {}};
+    return Item{tx("Prozessor, RAM oder ein FPS-Limit bremst (") + now + (cpu ? ", CPU " + formatNumber(*cpu, 0) + " %" : QString()) + ")",
+                tx("Die Grafikkarte hat noch Luft. Hier helfen der Boost, voller RAM-Takt und weniger Programme im Hintergrund."), true, {}};
 }
 } // namespace fpsadvice
 
@@ -128,13 +129,13 @@ void BoostMeter::add(const std::vector<float>& frames, bool foreground) {
 }
 
 QString BoostMeter::text() const {
-    if (m_state == Running) return QString("Messung läuft, %1 %. Spiel einfach weiter. Gezählt wird nur, solange das Spiel im Vordergrund ist.").arg(percentDone());
+    if (m_state == Running) return QString(tx("Messung läuft, %1 %. Spiel einfach weiter. Gezählt wird nur, solange das Spiel im Vordergrund ist.")).arg(percentDone());
     if (m_state == Aborted) return m_reason;
     if (m_state != Done) return {};
     const auto fps = [](double v) { return formatNumber(v, 0); };
     const double d = m_result.on.avgFps - m_result.off.avgFps;
-    return QString("Ohne Boost %1 FPS, mit Boost %2 FPS (%3%4 FPS). Langsamste 1 %: %5 → %6 FPS.\n")
+    return QString(tx("Ohne Boost %1 FPS, mit Boost %2 FPS (%3%4 FPS). Langsamste 1 %: %5 → %6 FPS.\n"))
                .arg(fps(m_result.off.avgFps), fps(m_result.on.avgFps), d >= 0 ? "+" : "−", formatNumber(std::abs(d), 1), fps(m_result.off.low1), fps(m_result.on.low1))
-        + (!m_result.clear ? "Der Unterschied liegt im Rahmen der Messschwankung." : d > 0 ? "Der Boost hilft hier messbar." : "Der Boost bremst hier. Spiele dieses Spiel besser ohne.");
+        + (!m_result.clear ? tx("Der Unterschied liegt im Rahmen der Messschwankung.") : d > 0 ? tx("Der Boost hilft hier messbar.") : tx("Der Boost bremst hier. Spiele dieses Spiel besser ohne."));
 }
 } // namespace titan

@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/optimization/GamingOptimizer.h"
 #include "titan/core/Async.h"
 #include <QDir>
@@ -15,7 +16,7 @@ GameModeInfo readGameMode() {
 }
 ChangeRequest gameModeRequest(bool on, const QString& session) {
     return {session, "Windows", "registry", RegistryValueHandler::makeTarget("HKCU", kGameBar, "AutoGameModeEnabled"),
-            QString("Windows-Spielmodus %1").arg(on ? "eingeschaltet" : "ausgeschaltet"), RegistryValueHandler::dword(on ? 1 : 0), false};
+            QString(tx("Windows-Spielmodus %1")).arg(on ? tx("eingeschaltet") : tx("ausgeschaltet")), RegistryValueHandler::dword(on ? 1 : 0), false};
 }
 
 QList<win::ProcessInfo> busyBackground(QList<win::ProcessInfo> all, const win::ProcessInfo& game, const QString& gameDir) {
@@ -114,34 +115,34 @@ void GamingOptimizer::boostNow() {
         const auto apply = [&](const QString& kind, const QString& target, const QString& text, const QJsonObject& value) {
             const auto r = backup->apply({session, "Gaming", kind, target, text, value, true});
             if (r && r.value) o.log << "✓ " + text;
-            else if (r) o.log << "• " + text + " (war schon so)";
+            else if (r) o.log << "• " + text + tx(" (war schon so)");
             else o.log << "✗ " + text + ": " + r.result.message;
         };
         if (!plan.isEmpty()) {
             QString name;
             for (const auto& p : win::powerPlans()) if (p.guid == plan) name = p.name;
-            if (name.isEmpty()) o.log << "✗ Das gewählte Energieprofil gibt es nicht mehr";
-            else if (win::onBattery()) o.log << "• Energieprofil bleibt im Akkubetrieb unverändert";
-            else apply("powerplan", "active", "Energieprofil „" + name + "“ für die Spielzeit", PowerPlanHandler::plan(plan));
+            if (name.isEmpty()) o.log << tx("✗ Das gewählte Energieprofil gibt es nicht mehr");
+            else if (win::onBattery()) o.log << tx("• Energieprofil bleibt im Akkubetrieb unverändert");
+            else apply("powerplan", "active", tx("Energieprofil „") + name + tx("“ für die Spielzeit"), PowerPlanHandler::plan(plan));
         }
         const auto procs = sampler->sample();
         bool antiCheat = false;
         for (const auto& p : procs) antiCheat |= win::isAntiCheat(p.name);
         if (raise) {
-            if (antiCheat) o.log << "• Spielpriorität bleibt unverändert, weil ein Anti-Cheat aktiv ist";
+            if (antiCheat) o.log << tx("• Spielpriorität bleibt unverändert, weil ein Anti-Cheat aktiv ist");
             else apply("priority", ProcessPriorityHandler::makeTarget(game.pid, game.created, game.name),
-                       "Priorität von " + game.name + " leicht erhöht", ProcessPriorityHandler::level(ProcessPriorityHandler::AboveNormal));
+                       tx("Priorität von ") + game.name + tx(" leicht erhöht"), ProcessPriorityHandler::level(ProcessPriorityHandler::AboveNormal));
         }
         if (busy)
             for (const auto& p : busyBackground(procs, game, dir))
                 if (!names.contains(p.name.toLower()))
                     apply("priority", ProcessPriorityHandler::makeTarget(p.pid, p.created, p.name),
-                          QString("%1 zurückgestellt (%2 % CPU)").arg(p.name).arg(p.cpuPercent, 0, 'f', 1), ProcessPriorityHandler::level(ProcessPriorityHandler::BelowNormal));
+                          QString(tx("%1 zurückgestellt (%2 % CPU)")).arg(p.name).arg(p.cpuPercent, 0, 'f', 1), ProcessPriorityHandler::level(ProcessPriorityHandler::BelowNormal));
         for (const auto& p : procs)
             if (!p.isProtected && p.pid != game.pid && names.contains(p.name.toLower()))
                 apply("priority", ProcessPriorityHandler::makeTarget(p.pid, p.created, p.name),
-                      "Priorität von " + p.name + " gesenkt", ProcessPriorityHandler::level(ProcessPriorityHandler::BelowNormal));
-        if (o.log.isEmpty()) o.log << "Es ist keine Optimierung ausgewählt";
+                      tx("Priorität von ") + p.name + tx(" gesenkt"), ProcessPriorityHandler::level(ProcessPriorityHandler::BelowNormal));
+        if (o.log.isEmpty()) o.log << tx("Es ist keine Optimierung ausgewählt");
         return o;
     }, [this](const Outcome& o) {
         m_boosting = false;
@@ -156,7 +157,7 @@ void GamingOptimizer::endBoost() {
     if (m_session.isEmpty()) return;
     const auto s = m_backup.revertSession(m_session);
     m_session.clear();
-    m_log = s.problems.isEmpty() ? QStringList{"Alle temporären Optimierungen wurden zurückgesetzt"} : s.problems;
+    m_log = s.problems.isEmpty() ? QStringList{tx("Alle temporären Optimierungen wurden zurückgesetzt")} : s.problems;
     emit boostChanged();
 }
 } // namespace titan

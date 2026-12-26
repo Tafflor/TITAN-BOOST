@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/optimization/StartupManager.h"
 #include "titan/platform/ChangeHandlers.h"
 #include "titan/platform/ProcessService.h"
@@ -129,7 +130,7 @@ void addTasks(QList<StartupItem>& out, ITaskFolder* folder) {
         TASK_RUNLEVEL_TYPE level = TASK_RUNLEVEL_LUA;
         if (SUCCEEDED(def->get_Principal(&principal))) principal->get_RunLevel(&level);
         it.needsAdmin = level == TASK_RUNLEVEL_HIGHEST;
-        it.location = "Aufgabenplanung " + it.changeTarget;
+        it.location = tx("Aufgabenplanung ") + it.changeTarget;
         it.changeKind = "task";
         if (!it.path.isEmpty()) it.publisher = win::fileInfo(it.path).company;
         markProtected(it);
@@ -182,7 +183,7 @@ QList<StartupItem> StartupManager::items() const {
 
 Result StartupManager::setEnabled(const StartupItem& item, bool on, const QString& session) {
     if (!on && !item.protectReason.isEmpty())
-        return Result::fail(item.protectReason + " wird nicht deaktiviert.", Result::Code::NotAllowed);
+        return Result::fail(tx(item.protectReason) + tx(" wird nicht deaktiviert."), Result::Code::NotAllowed);
     // Haben wir den Eintrag selbst umgeschaltet, ist Zurueckschalten eine echte Wiederherstellung.
     for (const auto& r : m_backup.active()) {
         if (r.kind != item.changeKind || r.target != item.changeTarget) continue;
@@ -191,7 +192,7 @@ Result StartupManager::setEnabled(const StartupItem& item, bool on, const QStrin
         if (wasOn == on) return m_backup.revert(r.id);
         break;
     }
-    return m_backup.apply({session, "Autostart", item.changeKind, item.changeTarget,
-                           QString("Autostart „%1“ %2").arg(item.name, on ? "aktiviert" : "deaktiviert"), stateValue(item, on), false}).result;
+    return m_backup.apply({session, tx("Autostart"), item.changeKind, item.changeTarget,
+                           QString(tx("Autostart „%1“ %2")).arg(item.name, on ? tx("aktiviert") : tx("deaktiviert")), stateValue(item, on), false}).result;
 }
 } // namespace titan

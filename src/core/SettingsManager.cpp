@@ -27,6 +27,10 @@ bool SettingsManager::tempWarning() const { return get("monitor/tempwarning", tr
 void SettingsManager::setTempWarning(bool on) { set("monitor/tempwarning", on); }
 int SettingsManager::tempLimit() const { return std::clamp(get("monitor/templimit", 85).toInt(), 60, 100); }
 void SettingsManager::setTempLimit(int c) { set("monitor/templimit", c); }
+bool SettingsManager::lightTheme() const { return get("ui/light", false).toBool(); }
+void SettingsManager::setLightTheme(bool on) { set("ui/light", on); }
+bool SettingsManager::english() const { return get("ui/english", false).toBool(); }
+void SettingsManager::setEnglish(bool on) { set("ui/english", on); }
 QString SettingsManager::pingTarget() const { return get("network/target", "1.1.1.1").toString(); }
 void SettingsManager::setPingTarget(const QString& h) { set("network/target", h); }
 bool SettingsManager::autoGameBoost() const { return get("gaming/auto", false).toBool(); }

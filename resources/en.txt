@@ -1,0 +1,734 @@
+Interner Fehler. Details stehen im Protokoll.|Internal error. Details are in the log.
+Messung abgebrochen.|Measurement cancelled.
+ Datei| file
+ Dateien| files
+Größe|Size
+Anteil|Share
+Dateien|Files
+Geändert|Modified
+%1 unter 100 KB|%1 under 100 KB
+  (kein Zugriff)|  (no access)
+Noch keine Daten|No data yet
+Zu wenig freier Speicherplatz für den Datenträgertest.|Not enough free space for the drive test.
+Testdatei nicht anlegbar: |Could not create the test file: 
+CPU Ganzzahl, 1 Kern|CPU integer, 1 core
+CPU Ganzzahl, alle Kerne|CPU integer, all cores
+CPU Gleitkomma, 1 Kern|CPU floating point, 1 core
+Mio. It/s|M it/s
+CPU Gleitkomma, alle Kerne|CPU floating point, all cores
+RAM Kopierrate, 1 Kern|RAM copy rate, 1 core
+RAM-Kopierrate: nicht genug freier Arbeitsspeicher.|RAM copy rate: not enough free memory.
+RAM Latenz|RAM latency
+Datenträger|Drive
+Datenträger: |Drive: 
+Datenträger schreiben|Drive write
+Datenträger lesen|Drive read
+Datenträger 4K zufällig lesen|Drive 4K random read
+Systemstartzeit|System boot time
+Windows-Startzeit (letzter Start)|Windows boot time (last start)
+Startzeit: |Boot time: 
+Fertig|Done
+Das Windows-Protokoll ist nur mit Administratorrechten lesbar.|The Windows log can only be read with administrator rights.
+Windows hat keine Startzeit protokolliert.|Windows has not logged a boot time.
+Der Datenordner ist nicht beschreibbar: |The data folder is not writable: 
+Das Spiel wurde beendet, bevor die Messung fertig war.|The game was closed before the measurement finished.
+Einstellungen|Settings
+TITAN BOOST beim Windows-Start %1|TITAN BOOST at Windows startup: %1
+öffnen|open
+nicht mehr öffnen|no longer open
+Unbekannte Änderungsart: |Unknown type of change: 
+Der aktuelle Wert ist nicht lesbar, deshalb wurde nichts geändert. |The current value cannot be read, so nothing was changed. 
+Die Sicherung konnte nicht gespeichert werden, deshalb wurde nichts geändert.|The backup could not be saved, so nothing was changed.
+Rücksetzen nach Fehler nicht gelungen: |Undo after an error failed: 
+Änderung unvollständig, siehe Wiederherstellung: |Change incomplete, see Restore: 
+Windows hat den neuen Wert nicht übernommen.|Windows did not accept the new value.
+Keine Wiederherstellung für |No restore available for 
+ verfügbar.|.
+Der Wert wurde seitdem von anderer Seite geändert.|The value has since been changed by something else.
+Windows hat den ursprünglichen Wert nicht übernommen.|Windows did not accept the original value.
+Diese Änderung ist nicht mehr aktiv.|This change is no longer active.
+Kein Handler|No handler
+Durch Programmende unterbrochen, nichts geändert.|Interrupted when the program closed, nothing changed.
+Nach Unterbrechung geprüft.|Checked after an interruption.
+Ungültige Update-Adresse.|Invalid update address.
+Der Update-Server ist nicht erreichbar. Prüfe deine Internetverbindung.|The update server cannot be reached. Check your internet connection.
+Es ist noch keine Version veröffentlicht.|No version has been published yet.
+Der Update-Server meldet Fehler %1.|The update server reports error %1.
+Die Verbindung wurde unterbrochen.|The connection was interrupted.
+Die Update-Datei ist größer als angegeben.|The update file is larger than stated.
+Die Update-Datei lässt sich nicht speichern. Ist genug Platz frei?|The update file cannot be saved. Is there enough free space?
+Das Update ist nicht gültig signiert und wird nicht installiert.|The update is not validly signed and will not be installed.
+Die Update-Angaben sind unvollständig.|The update information is incomplete.
+Der Update-Ordner lässt sich nicht anlegen.|The update folder cannot be created.
+Die Update-Datei lässt sich nicht speichern.|The update file cannot be saved.
+Die Update-Datei ist beschädigt und wurde verworfen.|The update file is damaged and was discarded.
+Das Setup lässt sich nicht öffnen.|The setup cannot be opened.
+Das Setup lässt sich nicht starten: |The setup cannot be started: 
+TITAN BOOST kann nicht starten.\n\n|TITAN BOOST cannot start.\n\n
+%1 (Schritt %2)|%1 (step %2)
+FPS-Messung aktiv (Direct3D 9 bis 12)|FPS measurement active (Direct3D 9 to 12)
+FPS-Messung braucht Administratorrechte|FPS measurement needs administrator rights
+FPS-Messung nicht möglich: |FPS measurement not possible: 
+FPS-Messung aus|FPS measurement off
+%1 T %2 Std %3 Min|%1 d %2 h %3 min
+%1 Std %2 Min|%1 h %2 min
+%1 Min %2 s|%1 min %2 s
+Teile des Ordners sind nur mit Administratorrechten lesbar.|Parts of the folder can only be read with administrator rights.
+Temporäre Dateien deiner Programme, älter als 24 Stunden|Temporary files of your programs, older than 24 hours
+Temporäre Dateien von Windows und Installationen, älter als 24 Stunden|Temporary files of Windows and installers, older than 24 hours
+Absturzberichte|Crash reports
+Speicherabbilder und Fehlerberichte abgestürzter Programme, älter als 7 Tage|Memory dumps and error reports of crashed programs, older than 7 days
+Zwischengespeicherte Webinhalte. Passwörter, Verlauf und Cookies bleiben erhalten|Cached web content. Passwords, history and cookies are kept
+Mozilla Firefox-Cache|Mozilla Firefox cache
+Zwischengespeicherte Medien und Skripte der App|Cached media and scripts of the app
+Spiele bauen ihn neu auf. Direkt danach können sie länger laden oder kurz ruckeln|Games rebuild it. Right afterwards they may load longer or stutter briefly
+Shader-Cache der Grafikkarte|Graphics card shader cache
+Papierkorb|Recycle Bin
+Bereits gelöschte Dateien dieses Laufwerks. Danach sind sie nicht wiederherstellbar|Files on this drive that you already deleted. They cannot be recovered afterwards
+Ungewöhnlicher Ordner, wird aus Sicherheitsgründen ausgelassen.|Unusual folder, skipped for safety.
+Bitte zuerst das Programm schließen, dann neu analysieren.|Please close the program first, then analyze again.
+Dein RAM läuft mit %1 statt %2 MT/s|Your RAM runs at %1 instead of %2 MT/s
+Das kostet in vielen Spielen spürbar FPS. Schalte im BIOS das Speicherprofil XMP, DOCP oder EXPO ein. TITAN BOOST ändert das BIOS nicht. Startet der PC danach nicht stabil, stelle das Profil wieder aus.|This costs noticeable FPS in many games. Turn on the XMP, DOCP or EXPO memory profile in the BIOS. TITAN BOOST does not change the BIOS. If the PC is not stable afterwards, turn the profile off again.
+RAM läuft mit vollem Takt (%1 MT/s)|RAM runs at full speed (%1 MT/s)
+Dein Monitor läuft mit %1 statt %2 Hz|Your monitor runs at %1 instead of %2 Hz
+Mehr Bilder kann er erst zeigen, wenn du die Bildwiederholrate in Windows erhöhst.|It can only show more frames once you raise the refresh rate in Windows.
+Monitor läuft mit seiner höchsten Bildrate (%1 Hz)|Monitor runs at its highest refresh rate (%1 Hz)
+Windows nimmt im Hintergrund dein Spiel auf|Windows is recording your game in the background
+Die Aufnahme kostet Leistung. Schalte sie aus, wenn du sie nicht brauchst.|Recording costs performance. Turn it off if you do not need it.
+Keine Hintergrundaufnahme durch Windows|No background recording by Windows
+Die Grafikkarte ist ausgelastet (|The graphics card is at its limit (
+Mehr FPS bringen niedrigere Grafikdetails, eine kleinere Auflösung oder DLSS/FSR im Spiel.|Lower graphics settings, a lower resolution or DLSS/FSR in the game give you more FPS.
+Vermutlich begrenzt ein FPS-Limit bei etwa %1 (%2)|An FPS limit at about %1 is probably active (%2)
+Die Grafikkarte hat noch Luft. Erhöhe im Spiel die maximalen FPS und schalte VSync aus. Prüfe auch ein Limit im Grafiktreiber.|The graphics card has headroom. Raise the maximum FPS in the game and turn off VSync. Also check for a limit in the graphics driver.
+Prozessor, RAM oder ein FPS-Limit bremst (|Processor, RAM or an FPS limit is holding you back (
+Die Grafikkarte hat noch Luft. Hier helfen der Boost, voller RAM-Takt und weniger Programme im Hintergrund.|The graphics card has headroom. The boost, full RAM speed and fewer background programs help here.
+Messung läuft, %1 %. Spiel einfach weiter. Gezählt wird nur, solange das Spiel im Vordergrund ist.|Measuring, %1 %. Just keep playing. Only the time while the game is in the foreground counts.
+Ohne Boost %1 FPS, mit Boost %2 FPS (%3%4 FPS). Langsamste 1 %: %5 → %6 FPS.\n|Without boost %1 FPS, with boost %2 FPS (%3%4 FPS). Slowest 1 %: %5 → %6 FPS.\n
+Der Unterschied liegt im Rahmen der Messschwankung.|The difference is within the measuring variation.
+Der Boost hilft hier messbar.|The boost helps measurably here.
+Der Boost bremst hier. Spiele dieses Spiel besser ohne.|The boost slows things down here. Better play this game without it.
+Manuell|Manual
+Bitte eine vorhandene EXE-Datei wählen.|Please choose an existing EXE file.
+Windows- und Sicherheitsprogramme lassen sich nicht als Spiel hinzufügen.|Windows and security programs cannot be added as a game.
+Dieses Spiel ist schon eingetragen.|This game is already in the list.
+Speichern fehlgeschlagen.|Saving failed.
+Windows-Spielmodus %1|Windows Game Mode %1
+ (war schon so)| (already set)
+✗ Das gewählte Energieprofil gibt es nicht mehr|✗ The selected power plan no longer exists
+• Energieprofil bleibt im Akkubetrieb unverändert|• Power plan stays unchanged on battery
+Energieprofil „|Power plan “
+“ für die Spielzeit|” while playing
+• Spielpriorität bleibt unverändert, weil ein Anti-Cheat aktiv ist|• Game priority stays unchanged because an anti-cheat is active
+Priorität von |Priority of 
+ leicht erhöht| raised slightly
+%1 zurückgestellt (%2 % CPU)|%1 deprioritized (%2 % CPU)
+ gesenkt| lowered
+Es ist keine Optimierung ausgewählt|No optimization is selected
+Alle temporären Optimierungen wurden zurückgesetzt|All temporary optimizations have been undone
+Tunnel|Tunnel
+Sonstige|Other
+Der Name „|The name “
+“ lässt sich nicht auflösen.|” cannot be resolved.
+Keine Verbindung|No connection
+Weder Router noch Internet antworten. Prüfe Kabel, WLAN und Router.|Neither the router nor the internet responds. Check cable, Wi-Fi and router.
+Problem im Heimnetz|Problem in your home network
+Der Router antwortet in %1 bei %2 % Verlust. %3|The router responds in %1 with %2 % loss. %3
+Ein LAN-Kabel oder ein Platz näher am Router hilft meist am stärksten.|A LAN cable or a spot closer to the router usually helps the most.
+Prüfe Kabel, Switch und Auslastung des Routers.|Check the cable, the switch and the load on the router.
+Heimnetz in Ordnung|Home network is fine
+Der Router antwortet in %1.|The router responds in %1.
+Router antwortet nicht auf Ping|Router does not answer pings
+Das ist bei vielen Geräten so eingestellt und kein Fehler.|Many devices are set up this way. It is not an error.
+%1 % Paketverlust|%1 % packet loss
+Der Verlust entsteht hinter deinem Router. Zuständig ist der Internetanbieter oder das Ziel.|The loss occurs behind your router. The internet provider or the target is responsible.
+In Spielen zeigt sich das als Ruckeln.|In games this shows up as stuttering.
+Kein nennenswerter Paketverlust|No significant packet loss
+%1 von %2 Paketen beantwortet.|%1 of %2 packets answered.
+Hohe Latenz: |High latency: 
+Für schnelle Onlinespiele sind weniger als 50 ms gut. Wähle Server in deiner Nähe.|For fast online games, less than 50 ms is good. Choose servers near you.
+Das ist für Onlinespiele geeignet.|This is suitable for online games.
+Schwankende Latenz: |Unsteady latency: 
+Oft lastet ein Download oder Upload die Leitung aus.|Often a download or upload is using up the connection.
+Ziel antwortet nicht|Target does not respond
+Der Router ist erreichbar, das Ziel nicht. Manche Server blockieren Pings, teste ein anderes Ziel.|The router can be reached, the target cannot. Some servers block pings, so try another target.
+DNS antwortet nicht|DNS does not respond
+Namen lassen sich nicht auflösen. Prüfe die DNS-Server deines Adapters.|Names cannot be resolved. Check the DNS servers of your adapter.
+DNS ist langsam: |DNS is slow: 
+Das verzögert Verbindungsaufbau und Webseiten, nicht den Ping im Spiel.|This delays connecting and web pages, not the ping in games.
+DNS antwortet in |DNS responds in 
+Das ist unauffällig.|This is normal.
+Hintergrundprozesse messen|Measuring background processes
+%1 belastet die CPU mit %2 %|%1 is using %2 % of the CPU
+Die Priorität lässt sich senken, bis das Programm endet. Es läuft weiter und gibt anderen Programmen Vorrang.|Its priority can be lowered until the program ends. It keeps running and lets other programs go first.
+Keine auffällige Hintergrundlast|No noticeable background load
+%1 Prozesse geprüft, keiner liegt dauerhaft über 3 % CPU.|%1 processes checked, none is constantly above 3 % CPU.
+Arbeitsspeicher prüfen|Checking memory
+Arbeitsspeicher zu %1 % belegt|%1 % of memory in use
+Größte Programme: |Largest programs: 
+. Nicht benötigte Programme schließen hilft.|. Closing programs you do not need helps.
+Arbeitsspeicher ausreichend, %1 frei|Enough memory, %1 free
+Eine künstliche Bereinigung würde das System nur bremsen.|Forcing a cleanup would only slow the system down.
+Temporäre Dateien suchen|Looking for temporary files
+ temporäre Dateien gefunden| of temporary files found
+Gelöschte Dateien sind nicht wiederherstellbar. Deshalb löscht der Boost nichts, du entscheidest im Datenträgerreiniger.|Deleted files cannot be recovered. That is why the boost deletes nothing. You decide in the drive cleaner.
+Laufwerk %1 ist fast voll|Drive %1 is almost full
+ von | of 
+ frei. Unter 10 % werden SSDs und Windows-Updates langsamer.| free. Below 10 %, SSDs and Windows updates get slower.
+Autostart analysieren|Analyzing startup programs
+%1 von %2 Autostart-Einträgen aktiv|%1 of %2 startup entries active
+Welche Programme du beim Start brauchst, weißt nur du. Schalte sie im Autostart-Manager einzeln ab.|Only you know which programs you need at startup. Turn them off one by one in the startup manager.
+Energieprofil und Spielmodus prüfen|Checking power plan and Game Mode
+Der Energiesparmodus bremst den Prozessor|Power saver is slowing down the processor
+Empfehlung: Wechsel zum Profil „Ausbalanciert“.|Recommendation: switch to the “Balanced” plan.
+Energieprofil auf „Ausbalanciert“ gestellt|Power plan set to “Balanced”
+Energieprofil: |Power plan: 
+Für Spiele kann der Gaming Booster ein eigenes Profil setzen und danach zurückstellen.|For games, the Gaming Booster can set its own plan and switch back afterwards.
+Windows-Spielmodus ist an|Windows Game Mode is on
+Windows gibt Spielen damit bereits Vorrang.|Windows already gives games priority.
+Windows-Spielmodus ist aus|Windows Game Mode is off
+Er gibt Spielen Vorrang und unterdrückt Treiberinstallationen während des Spielens.|It gives games priority and holds back driver installations while you play.
+Analyse abgeschlossen|Analysis complete
+Sicherheitssoftware|Security software
+Aufgabenplanung |Task Scheduler 
+ wird nicht deaktiviert.| will not be disabled.
+Autostart|Startup
+Autostart „%1“ %2|Startup “%1” %2
+Gehört zu Windows.|Belongs to Windows.
+Gehört zu installierten Programmen. Entferne sie über die Windows-Einstellungen unter „Apps“.|Belongs to installed programs. Remove them in Windows Settings under “Apps”.
+Gehört zu TITAN BOOST.|Belongs to TITAN BOOST.
+Gehört zum Windows-Benutzerprofil.|Belongs to the Windows user profile.
+Enthält Daten von Windows und seinen Apps.|Contains data of Windows and its apps.
+Enthält die Sicherungen von TITAN BOOST.|Contains the backups of TITAN BOOST.
+Ein ganzes Laufwerk lässt sich hier nicht löschen.|A whole drive cannot be deleted here.
+Der Ordner gehört zum Benutzerprofil. Seinen Inhalt kannst du einzeln verwalten.|This folder belongs to the user profile. You can manage its contents one by one.
+Darin liegen geschützte Programme.|It contains protected programs.
+Die Einträge gibt es nicht mehr.|These entries no longer exist.
+Abgebrochen. Ein Teil der Einträge ist noch da.|Cancelled. Some of the entries are still there.
+Windows meldet|Windows reports
+Nicht alle Einträge ließen sich bearbeiten. Vielleicht sind Dateien geöffnet.|Not all entries could be processed. Some files may be open.
+Nur Dateien auf diesem PC lassen sich verwalten.|Only files on this PC can be managed.
+Der Eintrag ist nicht mehr da oder nicht lesbar.|The entry no longer exists or cannot be read.
+Windows hat den Eintrag geschützt.|Windows has protected this entry.
+Windows hat den Eintrag als Systemdatei markiert.|Windows has marked this entry as a system file.
+Bitte einen vorhandenen Ordner auf diesem PC wählen.|Please choose an existing folder on this PC.
+Das Ziel liegt im selben Ordner.|The destination is in the same folder.
+Dieser Registry-Wert ist nicht freigegeben.|This registry value is not permitted.
+Das aktive Energieprofil ist nicht lesbar.|The active power plan cannot be read.
+Die Aufgabe existiert nicht mehr.|The task no longer exists.
+Der Status der Aufgabe ist nicht lesbar.|The status of the task cannot be read.
+Der Prozess läuft nicht mehr.|The process is no longer running.
+Anti-Cheat-Prozesse werden nie verändert.|Anti-cheat processes are never changed.
+Kein Zugriff, vermutlich Systemdienst|No access, probably a system service
+Kritischer Systemprozess|Critical system process
+Das Programm läuft nicht mehr.|The program is no longer running.
+Das Programm hat kein Fenster, das sich normal schließen lässt.|The program has no window that can be closed normally.
+Fehler 0x%1|Error 0x%1
+Vorher-Nachher-Vergleich mit offen ausgewiesener Messstreuung|Before and after comparison that openly shows the measuring variation
+Messung|Measurement
+Schließe andere Programme und lass den PC während der Messung in Ruhe. Sie dauert etwa 20 Sekunden und legt kurz eine Testdatei mit 256 MB an.|Close other programs and leave the PC alone during the measurement. It takes about 20 seconds and briefly creates a 256 MB test file.
+Bezeichnung der Messung|Name of the measurement
+Bezeichnung, z. B. Vorher|Name, e.g. Before
+Benchmark starten|Start benchmark
+Ergebnis und Vergleich|Result and comparison
+Vorher|Before
+Nachher|After
+Nachher löschen …|Delete After …
+Streuung|Variation
+Veränderung|Change
+Jeder Test läuft dreimal, angezeigt wird der mittlere Wert. Unterschiede innerhalb der Streuung, mindestens aber 3 %, gelten nicht als Verbesserung. Es gibt keine Gesamtpunktzahl, weil sie echte Unterschiede verdecken würde. Spiele misst du im FPS-Monitor.|Every test runs three times and the middle value is shown. Differences within the variation, or below 3 %, do not count as an improvement. There is no overall score because it would hide real differences. Measure games in the FPS Monitor.
+Messung löschen|Delete measurement
+“ endgültig löschen?|” will be permanently deleted. Continue?
+Löschen|Delete
+Noch keine Messung vorhanden.|No measurement yet.
+  (niedriger ist besser)|  (lower is better)
+keine messbare (|not measurable (
+▲ besser |▲ better 
+▼ schlechter |▼ worse 
+Wird abgebrochen …|Cancelling …
+Messung %1|Measurement %1
+Abbrechen|Cancel
+Abgebrochen, nichts gespeichert.|Cancelled, nothing saved.
+“ gespeichert.|” saved.
+Datenträgerreiniger|Drive Cleaner
+Räumt deine SSDs und HDDs auf, nachdem du die Übersicht geprüft hast|Cleans up your SSDs and HDDs after you have checked the overview
+Analysieren|Analyze
+Alle Laufwerke|All drives
+Auswahl löschen …|Delete selection …
+Starte die Analyse, um zu sehen, was sich entfernen lässt.|Start the analysis to see what can be removed.
+Gelöschte Dateien lassen sich nicht wiederherstellen. Downloads, Dokumente, Bilder, Spiele und Windows-Systemdateien sind ausgeschlossen, ebenso Dateien, die gerade benutzt werden.|Deleted files cannot be recovered. Downloads, documents, pictures, games and Windows system files are excluded, as are files currently in use.
+Dateien werden gesucht …|Looking for files …
+Analyse abgeschlossen. Prüfe die Auswahl.|Analysis complete. Check the selection.
+Laufwerk|Drive
+%1 von %2 frei|%1 of %2 free
+ belegt| used
+ aufräumen …| clean up …
+%1 auf %2 löschen|Delete %1 on %2
+Dateien …|Files …
+Die %1 größten von %2 Dateien|The %1 largest of %2 files
+%1 Dateien|%1 files
+Datei|File
+Schließen|Close
+Ausgewählt: |Selected: 
+Diese Dateien werden endgültig gelöscht:\n|These files will be permanently deleted:\n
+Endgültig löschen|Delete permanently
+\n\nDas lässt sich nicht rückgängig machen.|\n\nThis cannot be undone.
+Dateien werden gelöscht …|Deleting files …
+%1 freigegeben, %2 Dateien gelöscht%3. |%1 freed, %2 files deleted%3. 
+, %1 benutzte oder geschützte Dateien ausgelassen|, %1 files in use or protected were skipped
+Programme, die mit Windows starten. Deaktivierte Einträge bleiben erhalten|Programs that start with Windows. Disabled entries are kept
+Aktualisieren|Refresh
+Einträge|Entries
+Wird gelesen …|Reading …
+Programm|Program
+Herausgeber|Publisher
+Quelle|Source
+Speicherort|Location
+Aktiv|Active
+TITAN BOOST nutzt dieselben Schalter wie der Task-Manager. Einträge werden nie gelöscht, Sicherheits- und Anti-Cheat-Programme nicht abgeschaltet.|TITAN BOOST uses the same switches as Task Manager. Entries are never deleted, and security and anti-cheat programs are not turned off.
+%1 von %2 Einträgen aktiv|%1 of %2 entries active
+Startordner|Startup folder
+Aufgabe|Task
+ beim Start ausführen|: run at startup
+ bleibt aktiv| stays active
+Autostart aktivieren|Enable startup entry
+Autostart deaktivieren|Disable startup entry
+„%1“ wieder mit Windows starten?|Start “%1” with Windows again?
+„%1“ nicht mehr automatisch mit Windows starten?\n\nDas Programm bleibt installiert. Funktionen wie automatische Updates oder Synchronisierung laufen erst, wenn du es selbst öffnest.|Stop starting “%1” automatically with Windows?\n\nThe program stays installed. Features such as automatic updates or syncing only run once you open it yourself.
+Aktivieren|Enable
+Deaktivieren|Disable
+Live-Werte deines PCs|Live values of your PC
+Prüft Hintergrundprozesse, Autostart, temporäre Dateien und Energieprofil. Geändert wird nur, was du im Bericht auswählst, und alles lässt sich zurücksetzen.|Checks background processes, startup programs, temporary files and the power plan. Only what you select in the report is changed, and everything can be undone.
+Auslastung|Load
+Prozessor|Processor
+Grafikkarte|Graphics card
+Arbeitsspeicher|Memory
+nicht verfügbar|not available
+Mainboard|Motherboard
+%1 Kerne, %2 Threads|%1 cores, %2 threads
+Laufzeit|Uptime
+%1  %2   %3 frei von %4|%1  %2   %3 free of %4
+Belegung |Usage 
+%1 Änderungen aktiv, rücksetzbar unter Wiederherstellung|%1 changes active, can be undone under Restore
+Keine Systemänderungen aktiv|No system changes active
+Takt: |Clock: 
+\nTemperatur: |\nTemperature: 
+Wert der ACPI-Thermalzone des Mainboards|Value of the motherboard's ACPI thermal zone
+Dieses Mainboard meldet Windows keine CPU-Temperatur. Genaue Kernwerte gibt es nur über einen eigenen Kernel-Treiber, den TITAN BOOST aus Sicherheitsgründen nicht installiert.|This motherboard does not report a CPU temperature to Windows. Exact core values need a separate kernel driver, which TITAN BOOST does not install for safety reasons.
+ gesamt| total
+Genutzt: |Used: 
+\nFrei: |\nFree: 
+Keine Grafikkarte erkannt|No graphics card detected
+ von | of 
+Lesen %1/s · Schreiben %2/s · Aktiv %3|Read %1/s · Write %2/s · Active %3
+Auslastung, Takt und Programme mit hoher Last|Load, clock and programs with high load
+Takt|Clock
+Temperatur|Temperature
+Dieses Mainboard meldet Windows keine CPU-Temperatur.|This motherboard does not report a CPU temperature to Windows.
+Last je Thread|Load per thread
+Einschätzung|Assessment
+Hintergrundlast wird gemessen …|Measuring background load …
+Programme nach CPU-Last|Programs by CPU load
+TITAN BOOST ändert weder Spannung noch Takt noch BIOS-Einstellungen.|TITAN BOOST changes neither voltage nor clock nor BIOS settings.
+Hintergrundprogramme brauchen zusammen %1 % CPU|Background programs use %1 % CPU in total
+Kein einzelnes Programm fällt auf.|No single program stands out.
+Auffällig: |Noticeable: 
+. Der PC-Boost kann ihre Priorität senken.|. PC Boost can lower their priority.
+Speicherbelegung und speicherintensive Programme|Memory usage and memory-hungry programs
+Belegung|Usage
+Gesamt|Total
+Genutzt|Used
+Frei|Free
+Zugesichert|Committed
+Programme nach Speicherbedarf|Programs by memory use
+Kein „RAM leeren“: Erzwungenes Freigeben schreibt Daten auf den Datenträger, die Programme sofort wieder laden müssen. Das macht den PC langsamer. Wirksam ist, nicht benötigte Programme zu schließen.|No “RAM cleaning”: forcing memory free writes data to the drive that programs have to load again right away. That makes the PC slower. What helps is closing programs you do not need.
+%1 von %2|%1 of %2
+Arbeitsspeicher fast voll|Memory almost full
+Windows lagert Daten auf den Datenträger aus. Das führt zu Rucklern. Schließe große Programme aus der Liste.|Windows is moving data to the drive. This causes stutters. Close large programs from the list.
+Wenig Reserve|Little headroom
+Für ein großes Spiel kann der freie Speicher knapp werden.|Free memory may run short for a large game.
+Genug freier Arbeitsspeicher|Enough free memory
+Belegter Speicher ist normal. Windows nutzt ihn als Cache und gibt ihn bei Bedarf frei.|Used memory is normal. Windows uses it as a cache and frees it when needed.
+Zugesicherter Speicher fast erschöpft|Committed memory almost exhausted
+Programme können abstürzen. Vergrößere die Auslagerungsdatei oder schließe Programme.|Programs may crash. Enlarge the page file or close programs.
+Auslastung, Speicher und Sensoren deiner Grafikkarten|Load, memory and sensors of your graphics cards
+Auslastung und Speicher kommen von Windows und gelten für NVIDIA, AMD und Intel. Temperatur und Takt liefert der Grafiktreiber, bei NVIDIA zusätzlich Leistung und Lüfter über NVML.|Load and memory come from Windows and apply to NVIDIA, AMD and Intel. Temperature and clock come from the graphics driver. On NVIDIA, power and fan are added via NVML.
+Der Treiber liefert keine Temperatur.|The driver does not report a temperature.
+Der Treiber liefert keinen Takt.|The driver does not report a clock.
+Keine unterstützte Grafikkarte erkannt.|No supported graphics card detected.
+%1 · %2 · Sensoren: %3|%1 · %2 · Sensors: %3
+integriert, nutzt gemeinsamen Speicher|integrated, uses shared memory
+Speichertakt |Memory clock 
+Leistung |Power 
+Lüfter |Fan 
+Hintergrundprogramme|Background programs
+Diese Programme laufen beim Spielen mit niedrigerer Priorität weiter. Sie werden nicht beendet.|These programs keep running at lower priority while you play. They are not closed.
+Übernehmen|Apply
+Erkennt laufende Spiele, optimiert für die Spielzeit und setzt danach alles zurück|Detects running games, optimizes while you play and undoes everything afterwards
+Kein Spiel aktiv|No game active
+Boost starten|Start boost
+Optimierungen während des Spielens|Optimizations while playing
+Automatisch starten|Start automatically
+Aktiviert den Boost, sobald ein Spiel aus der Liste läuft. Ist unten nichts gewählt, werden die empfohlenen Optimierungen eingeschaltet|Turns on the boost as soon as a game from the list is running. If nothing is selected below, the recommended optimizations are turned on
+Energieprofil|Power plan
+Gilt nur, solange das Spiel läuft. Im Akkubetrieb bleibt das Profil unverändert|Only applies while the game is running. On battery the plan stays unchanged
+Spielpriorität leicht erhöhen|Raise game priority slightly
+Setzt die Windows-Priorität auf „Höher als normal“. Entfällt automatisch, sobald ein Anti-Cheat läuft|Sets the Windows priority to “Above normal”. Skipped automatically when an anti-cheat is running
+Hintergrundlast selbst erkennen|Detect background load automatically
+Stellt Programme zurück, die beim Boost-Start mehr als 1 % CPU brauchen. Sprachchat und Aufnahme bleiben unberührt|Lowers the priority of programs that use more than 1 % CPU when the boost starts. Voice chat and recording are left alone
+Auswählen …|Select …
+Hintergrundprogramme zurückstellen|Lower the priority of background programs
+Gewählte Programme laufen mit niedrigerer Priorität weiter|Selected programs keep running at lower priority
+Zeigt, was dich wirklich FPS kostet, und misst, was der Boost in deinem Spiel bringt.|Shows what really costs you FPS and measures what the boost does in your game.
+Boost-Wirkung messen|Measure boost effect
+Wähle oben zuerst mindestens eine Optimierung aus.|Select at least one optimization above first.
+Spiele|Games
+Spiel hinzufügen …|Add game …
+Neu einlesen|Scan again
+Entfernen|Remove
+Spiele suchen, z. B. Rocket League oder Epic|Search games, e.g. Rocket League or Epic
+Spiele suchen|Search games
+Spiel|Game
+Ordner|Folder
+Keine Spiele gefunden. Füge die EXE-Datei eines Spiels von Hand hinzu.|No games found. Add a game's EXE file by hand.
+Der Booster greift nicht in Spiele oder Anti-Cheat ein: keine DLL-Injection, keine Speicherzugriffe, keine erzwungenen Prozessabbrüche.|The booster does not interfere with games or anti-cheat: no DLL injection, no memory access, no forced process kills.
+Spiel auswählen|Choose game
+Programme (*.exe)|Programs (*.exe)
+Spiel hinzufügen|Add game
+Spiel entfernen|Remove game
+“ aus der Liste entfernen? Das Spiel selbst bleibt installiert.|” will be removed from the list. The game itself stays installed.
+Nicht ändern|Do not change
+Spiel noch nicht geprüft|Game not checked yet
+Spiele mindestens 10 Sekunden mit geöffnetem TITAN BOOST im Hintergrund, dann steht hier, was dein Spiel begrenzt.|Play for at least 10 seconds with TITAN BOOST open in the background. Then you will see here what limits your game.
+Einstellung öffnen|Open setting
+Das Spiel läuft ohne Boost.|The game is running without boost.
+Der Boost startet automatisch mit dem nächsten Spiel.|The boost starts automatically with the next game.
+Starte ein Spiel aus der Liste, es wird automatisch erkannt.|Start a game from the list and it will be detected automatically.
+Boost beenden|Stop boost
+Messung abbrechen|Cancel measurement
+Dauert etwa 50 Sekunden und vergleicht zweimal ohne und mit Boost. Bleib dabei in der gleichen Spielszene.|Takes about 50 seconds and compares twice without and with boost. Stay in the same game scene.
+%1 ausgewählt …|%1 selected …
+Auto-Boost für |Auto boost for 
+%1 Spiele|%1 games
+%1 von %2 Spielen|%1 of %2 games
+Kein Spiel passt zu „|No game matches “
+“. Fehlt es, füge seine EXE-Datei von Hand hinzu.|”. If it is missing, add its EXE file by hand.
+Installierte Version|Installed version
+Speicher|Storage
+Reiniger|Cleaner
+Netzwerk|Network
+Wiederherstellung|Restore
+Neues Update|New update
+Als Administrator starten|Start as administrator
+Schaltet FPS-Messung, systemweite Autostart-Einträge und die Startzeitmessung frei|Unlocks FPS measurement, system-wide startup entries and boot time measurement
+Öffnen|Open
+Beenden|Quit
+ erkannt| detected
+Klicke hier, um den Boost zu starten.|Click here to start the boost.
+Boost-Messung fertig|Boost measurement finished
+Spielbericht: |Game report: 
+ gespielt| played
+, im Schnitt %1 FPS|, %1 FPS on average
+. Klicke hier für den Bericht.|. Click here for the report.
+Grafikkarte ist heiß|Graphics card is hot
+%1 °C seit mindestens 10 Sekunden. Prüfe Lüfter und Staub oder begrenze die FPS im Spiel.|%1 °C for at least 10 seconds. Check fans and dust or limit the FPS in the game.
+Update wird geladen, %1 %|Downloading update, %1 %
+Update wird installiert …|Installing update …
+Neues Update |New update 
+Update nicht installiert|Update not installed
+ ist da. Klicke hier, um es zu installieren.| is here. Click here to install it.
+: Boost beenden|: stop boost
+: Boost starten|: start boost
+ läuft ohne Boost| is running without boost
+TITAN BOOST optimiert |TITAN BOOST optimizes 
+ und setzt nach dem Spielen alles zurück.| and undoes everything after playing.
+\n\nEmpfohlen und jetzt ausgewählt:\n• Energieprofil „Höchstleistung“, falls vorhanden\n• Leicht erhöhte Spielpriorität, außer ein Anti-Cheat läuft\n• Rechenintensive Hintergrundprogramme zurückstellen, sie laufen weiter\n\nAlles kannst du im Gaming Booster ändern.|\n\nRecommended and now selected:\n• “High performance” power plan, if available\n• Slightly raised game priority, unless an anti-cheat is running\n• Lower priority for demanding background programs, they keep running\n\nYou can change everything in the Gaming Booster.
+\n\nSoll der Boost künftig bei jedem erkannten Spiel von selbst starten?|\n\nShould the boost start by itself for every detected game from now on?
+Spiel boosten|Boost game
+Immer automatisch|Always automatically
+Nur dieses Mal|Just this time
+TITAN BOOST %1 ist da. Du hast Version %2.|TITAN BOOST %1 is here. You have version %2.
+\n\nDownload: %1. TITAN BOOST startet danach neu, deine Einstellungen bleiben erhalten.|\n\nDownload: %1. TITAN BOOST restarts afterwards and keeps your settings.
+\n\nEs läuft gerade ein Spiel. Installiere das Update besser danach.|\n\nA game is running right now. Better install the update afterwards.
+Jetzt installieren|Install now
+In dieser Sitzung nicht gemessen|Not measured in this session
+Frametime|Frame time
+Spielbericht|Game report
+  ·  mit Boost|  ·  with boost
+  ·  ohne Boost|  ·  without boost
+Messwert|Metric
+Diese Runde|This round
+Letzte Runde|Last round
+Unterschied|Difference
+Durchschnitt|Average
+Langsamste 1 %|Slowest 1 %
+Ruckler pro Minute|Stutters per minute
+Höchste GPU-Temperatur|Peak GPU temperature
+Karte, Grafikeinstellungen und Spielverlauf beeinflussen die Werte. Ein Ruckler ist ein Bild, das deutlich länger dauert als die Bilder davor.|Map, graphics settings and gameplay affect the values. A stutter is a frame that takes much longer than the frames before it.
+Verlauf ansehen|View history
+FPS wurden nicht gemessen. Dafür braucht TITAN BOOST Administratorrechte und ein Spiel mit Direct3D.|FPS were not measured. TITAN BOOST needs administrator rights and a Direct3D game for that.
+Das ist die erste gemessene Runde. Beim nächsten Mal siehst du hier den Vergleich.|This is the first measured round. Next time you will see the comparison here.
+Die FPS sind praktisch gleich geblieben.|The FPS stayed practically the same.
+Im Schnitt %1 % %2 FPS als in der letzten Runde.|%1 % %2 FPS on average than in the last round.
+Bildrate und Auslastung beim Spielen, mit Sitzungsvergleich|Frame rate and load while playing, with session comparison
+Aufzeichnung starten|Start recording
+Als Administrator neu starten|Restart as administrator
+Wartet auf ein Programm, das mit Direct3D zeichnet.|Waiting for a program that draws with Direct3D.
+Beim Spielen|While playing
+Zeigt FPS, CPU, GPU und Temperatur über dem Spiel. Funktioniert im Modus „Randlos“ oder „Fenster“, im exklusiven Vollbild ist es nicht zu sehen|Shows FPS, CPU, GPU and temperature on top of the game. Works in “Borderless” or “Windowed” mode, it is not visible in exclusive fullscreen
+Oben links|Top left
+Oben rechts|Top right
+Unten links|Bottom left
+Unten rechts|Bottom right
+Position des Overlays|Overlay position
+Ecke auf dem Bildschirm, auf dem das Spiel läuft|Corner of the screen the game is running on
+Meldet sich nach jeder Runde ab einer Minute mit FPS, Rucklern und Temperatur|Notifies you after every round of at least one minute with FPS, stutters and temperature
+Meldet sich, wenn die Grafikkarte 10 Sekunden lang zu heiß ist|Notifies you when the graphics card is too hot for 10 seconds
+Temperaturgrenze|Temperature limit
+Warnen ab|Warn from
+85 °C passen für die meisten Grafikkarten|85 °C suits most graphics cards
+Gespeicherte Sitzungen|Saved sessions
+Bericht|Report
+Vergleichen|Compare
+Löschen …|Delete …
+Markiere zwei Sitzungen mit Strg, um sie zu vergleichen.|Select two sessions with Ctrl to compare them.
+Beginn|Start
+Dauer|Duration
+Ø FPS|Avg FPS
+0,1 % Low|0.1 % Low
+Ø CPU|Avg CPU
+Ø GPU|Avg GPU
+Vergleich|Comparison
+Die Messung liest Present-Ereignisse von Windows (ETW) und lädt nichts in das Spiel. Sie erfasst Direct3D 9 bis 12. Reine Vulkan- und OpenGL-Spiele melden sich dort meist nicht. 1 % Low ist die mittlere Bildrate der langsamsten 1 % aller Bilder.|The measurement reads present events from Windows (ETW) and loads nothing into the game. It covers Direct3D 9 to 12. Pure Vulkan and OpenGL games usually do not show up there. 1 % Low is the average frame rate of the slowest 1 % of all frames.
+Nicht gespeichert|Not saved
+Eine Sitzung muss mindestens 10 Sekunden lang sein.|A session must be at least 10 seconds long.
+Sitzungen löschen|Delete sessions
+%1 Sitzung(en) endgültig löschen?|Permanently delete %1 session(s)?
+Temperaturen: CPU |Temperatures: CPU 
+\nGemessenes Programm: |\nMeasured program: 
+\nCPU-, GPU- und Speicherwerte funktionieren auch ohne diese Rechte.|\nCPU, GPU and memory values also work without these rights.
+Aufzeichnung beenden (|Stop recording (
+\nAchtung: verschiedene Programme sind nicht direkt vergleichbar.|\nNote: different programs cannot be compared directly.
+\nSzene, Grafikeinstellungen und Spielverlauf beeinflussen das Ergebnis stärker als kleine Systemänderungen.|\nScene, graphics settings and gameplay affect the result more than small system changes.
+Latenz, Paketverlust und Diagnose deiner Verbindung|Latency, packet loss and diagnosis of your connection
+Verbindungstest|Connection test
+Zieladresse|Target address
+Adresse oder Name, z. B. 1.1.1.1|Address or name, e.g. 1.1.1.1
+Ziel|Target
+Test starten|Start test
+Mittlere Latenz|Average latency
+Kleinste / größte|Lowest / highest
+Schwankung|Jitter
+Paketverlust|Packet loss
+Antwortzeit|Response time
+Der Test sendet 30 Pakete und dauert etwa 15 Sekunden.|The test sends 30 packets and takes about 15 seconds.
+Diagnose|Diagnosis
+Aktive Netzwerkadapter|Active network adapters
+Typ|Type
+Verbindung|Connection
+TITAN BOOST ändert weder TCP-Einstellungen noch DNS-Server.|TITAN BOOST changes neither TCP settings nor DNS servers.
+Empfang %1/s · Senden %2/s|Receive %1/s · Send %2/s
+Router wird geprüft …|Checking router …
+Test abgebrochen.|Test cancelled.
+keine Antwort|no response
+Was ist neu|What's new
+  ·  Neu|  ·  New
+Alles klar|Got it
+Analysieren, Bericht lesen, Änderungen auswählen|Analyze, read the report, choose changes
+Bereit zur Analyse|Ready to analyze
+Die Analyse dauert wenige Sekunden und ändert nichts.|The analysis takes a few seconds and changes nothing.
+Auswahl anwenden …|Apply selection …
+Analyse läuft|Analyzing
+Anwenden|Apply
+ anwenden|: apply
+Ansehen|View
+%1 Hinweise gefunden|Suggestions found: %1
+Alles in Ordnung|Everything is fine
+%1 Prozesse, %2 Autostart-Einträge und temporäre Dateien geprüft.|%1 processes, %2 startup entries and temporary files checked.
+Es gibt keine Änderungen, die der Boost sicher vornehmen kann.|There are no changes the boost can make safely.
+Jede Änderung wird vorher gesichert und lässt sich zurücksetzen.|Every change is backed up first and can be undone.
+TITAN BOOST nimmt diese Änderungen vor:\n|TITAN BOOST will make these changes:\n
+Änderungen anwenden|Apply changes
+\n\nDu kannst sie unter „Wiederherstellung“ einzeln oder gemeinsam rückgängig machen.|\n\nYou can undo them one by one or all together under “Restore”.
+%1 Änderungen angewendet|%1 changes applied
+Wie stark sich das auswirkt, zeigt dir der Benchmark im Vergleich.|The benchmark shows you in comparison how much this helps.
+Alle rückgängig machen|Undo all
+Änderungen zurückgesetzt|Changes undone
+Nicht alles zurückgesetzt|Not everything was undone
+Energieprofil und Spielmodus|Power plan and Game Mode
+Höhere Leistungsprofile halten den Takt länger oben, brauchen mehr Strom und erzeugen mehr Wärme.|Higher performance plans keep the clock up longer, use more power and create more heat.
+Gibt Spielen Vorrang vor Hintergrundaufgaben und unterdrückt Treiberinstallationen beim Spielen.|Gives games priority over background tasks and holds back driver installations while playing.
+In Windows-Einstellungen öffnen|Open in Windows Settings
+Speicherplatz|Disk space
+Temporäre Dateien|Temporary files
+Hintergrundanwendungen|Background apps
+Systeminformationen|System information
+Energieprofil ändern|Change power plan
+“ aktivieren?\n\nDas bisherige Profil wird gesichert.|”: turn on?\n\nThe current plan will be backed up.
+Energieprofil auf „|Power plan set to “
+“ gestellt|”
+Admin nötig|Needs admin
+Administratorrechte nötig|Administrator rights needed
+Diese Änderung betrifft alle Benutzer des PCs. Windows erlaubt sie nur mit Administratorrechten.\n\nTITAN BOOST jetzt als Administrator neu starten?|This change affects all users of the PC. Windows only allows it with administrator rights.\n\nRestart TITAN BOOST as administrator now?
+Neu starten|Restart
+Nicht geändert|Not changed
+Nur eigene Programme zeigen|Show only my programs
+Programm schließen …|Close program …
+Hersteller|Vendor
+Schutz|Protection
+Programm schließen|Close program
+„%1“ schließen?\n\nDas Programm wird normal geschlossen und kann nach ungespeicherten Änderungen fragen. Du musst es bei Bedarf selbst neu starten.|Close “%1”?\n\nThe program is closed normally and may ask about unsaved changes. You will have to start it again yourself if you need it.
+Nicht geschlossen|Not closed
+Niedrig|Low
+Hoch|High
+Niedriger als normal|Below normal
+Höher als normal|Above normal
+Andere|Other
+Jede Änderung von TITAN BOOST mit ursprünglichem und neuem Wert|Every change made by TITAN BOOST with its original and new value
+Änderungen|Changes
+Auswahl zurücksetzen|Undo selection
+Ganze Sitzung zurücksetzen|Undo whole session
+Alles zurücksetzen …|Undo everything …
+Änderung|Change
+Modul|Module
+Zeitpunkt|Time
+Neu|New
+Die Sicherungen bleiben nach einem Neustart erhalten. Änderungen für die Dauer eines Spiels setzt TITAN BOOST von selbst zurück, nach einem Absturz beim nächsten Start.|Backups are kept after a restart. TITAN BOOST undoes changes made for the duration of a game by itself, or at the next start after a crash.
+Wert wurde anderweitig geändert|Value was changed by something else
+%1\n\nDer aktuelle Wert stammt nicht von TITAN BOOST. Trotzdem auf „%2“ zurücksetzen?|%1\n\nThe current value was not set by TITAN BOOST. Reset it to “%2” anyway?
+Trotzdem zurücksetzen|Reset anyway
+Alles zurücksetzen|Undo everything
+Alle aktiven Änderungen von TITAN BOOST auf die ursprünglichen Werte zurücksetzen?|Reset all active changes made by TITAN BOOST to their original values?
+Zurücksetzen|Undo
+%1 zurückgesetzt. Offen:\n\n|%1 undone. Still open:\n\n
+TITAN BOOST hat noch nichts geändert.|TITAN BOOST has not changed anything yet.
+%1 aktive Änderungen|%1 active changes
+zurückgesetzt|undone
+nicht ausgeführt|not applied
+, vorübergehend|, temporary
+Verhalten von TITAN BOOST|How TITAN BOOST behaves
+Allgemein|General
+Mit Windows starten|Start with Windows
+Öffnet TITAN BOOST im Infobereich, damit Spiele automatisch erkannt werden|Opens TITAN BOOST in the notification area so that games are detected automatically
+Beim Schließen im Infobereich weiterlaufen|Keep running in the notification area when closed
+Nötig, wenn der Gaming Booster bei geschlossenem Fenster arbeiten soll|Needed if the Gaming Booster should work while the window is closed
+0,5 Sekunden|0.5 seconds
+1 Sekunde|1 second
+2 Sekunden|2 seconds
+5 Sekunden|5 seconds
+Messintervall|Measuring interval
+Kürzere Abstände zeigen mehr Details und kosten etwas mehr Rechenzeit|Shorter intervals show more detail and cost a little more processing time
+Automatisch nach Updates suchen|Check for updates automatically
+Fragt beim Start und alle 6 Stunden bei GitHub nach. Installiert wird erst, wenn du zustimmst|Asks GitHub at startup and every 6 hours. Nothing is installed until you agree
+Über TITAN BOOST|About TITAN BOOST
+Alle Messwerte und Sicherungen bleiben auf diesem PC. TITAN BOOST sendet keine Daten, abgesehen von Netzwerktests, die du selbst startest, und der abschaltbaren Update-Abfrage bei GitHub.|All measurements and backups stay on this PC. TITAN BOOST sends no data, except for network tests you start yourself and the update check at GitHub, which you can turn off.
+Nach Updates suchen|Check for updates
+Suche läuft …|Checking …
+Du hast die neueste Version.|You have the latest version.
+ ist da. Klicke oben auf „Neues Update“.| is here. Click “New update” at the top.
+Datenordner öffnen|Open data folder
+Was ist neu?|What's new?
+Zeigt, was deine Laufwerke füllt, und räumt es gezielt weg|Shows what fills up your drives and lets you clear it
+Was soll gemessen werden?|What should be measured?
+Ordner wählen …|Choose folder …
+Wähle ein Laufwerk. Beim Messen wird nichts verändert.|Choose a drive. Measuring changes nothing.
+Größte Dateien|Largest files
+Dateitypen|File types
+Ordnerbaum|Folder tree
+Endung|Extension
+Im Explorer zeigen|Show in Explorer
+Pfad kopieren|Copy path
+Verschieben …|Move …
+In den Papierkorb …|To the Recycle Bin …
+Windows, installierte Programme und Profilordner sind gegen Löschen gesperrt. Dateien mit Hardlinks zählt die Messung mehrfach, deshalb wirkt der Windows-Ordner größer, als er ist.|Windows, installed programs and profile folders are locked against deletion. Files with hard links are counted more than once, so the Windows folder looks larger than it is.
+Ordner wählen|Choose folder
+%1 %2  ·  %3 frei|%1 %2  ·  %3 free
+%1 mit %2 gemessen …|%1 with %2 measured …
+Dieser Ordner lässt sich nicht lesen.|This folder cannot be read.
+Gemessen in %1  ·  %2 in %3|Measured in %1  ·  %2 in %3
+. %1 Ordner sind ohne Administratorrechte nicht lesbar und fehlen in der Summe|. %1 folders cannot be read without administrator rights and are missing from the total
+ohne Endung|no extension
+Wähle Ordner oder Dateien aus, mehrere mit Strg oder Umschalt.|Select folders or files, several with Ctrl or Shift.
+%1 ausgewählt, %2|%1 selected, %2
+1 Eintrag|1 entry
+ Einträge| entries
+\n… und %1 weitere|\n… and %1 more
+\n\nAchtung: In AppData speichern Programme Einstellungen, Anmeldungen und Spielstände.|\n\nNote: programs keep settings, logins and save games in AppData.
+In den Papierkorb legen|Move to the Recycle Bin
+%1 in den Papierkorb legen?\n\n%2%3\n\nSpiele und Programme entfernst du besser über ihren Launcher oder die Windows-Einstellungen. Der Platz wird erst frei, wenn du den Papierkorb leerst. Bis dahin kannst du alles wiederherstellen.|Move %1 to the Recycle Bin?\n\n%2%3\n\nGames and programs are better removed with their launcher or in Windows Settings. The space is only freed once you empty the Recycle Bin. Until then you can restore everything.
+In den Papierkorb|To the Recycle Bin
+Zielordner wählen|Choose destination folder
+Verschieben nicht möglich|Cannot be moved
+Verschieben|Move
+%1 verschieben nach %2?\n\n%3%4\n\nProgramme und Spiele finden verschobene Dateien meist nicht mehr. Nutze für sie die Verschieben-Funktion des Launchers.|Move %1 to %2?\n\n%3%4\n\nPrograms and games usually cannot find moved files. Use the launcher's own move function for them.
+Einträge werden in den Papierkorb gelegt …|Moving entries to the Recycle Bin …
+Einträge werden verschoben …|Moving entries …
+%1 liegen im Papierkorb. Leeren kannst du ihn im Reiniger. |%1 are in the Recycle Bin. You can empty it in the Cleaner. 
+%1 verschoben. |%1 moved. 
+System analysieren und Optimierungen vorschlagen|Analyze the system and suggest optimizations
+dd.MM.yy HH:mm|d MMM yy, HH:mm
+dd.MM.yyyy HH:mm|d MMM yyyy, HH:mm
+ja|yes
+nein|no
+aktiviert|enabled
+deaktiviert|disabled
+eingeschaltet|turned on
+ausgeschaltet|turned off
+ein|on
+aus|off
+unterbrochen|interrupted
+aktiv|active
+erledigt|done
+Abgebrochen.|Cancelled.
+unbekannt|unknown
+Windows-Standard|Windows default
+Benutzer-Temp-Ordner|User temp folder
+Windows-Temp-Ordner|Windows temp folder
+Windows-Systemprozess|Windows system process
+Windows-Komponente|Windows component
+PC-Boost|PC Boost
+FPS-Monitor|FPS Monitor
+CPU-Verlauf|CPU history
+GPU-Verlauf|GPU history
+RAM-Verlauf|RAM history
+RAM-Module|RAM modules
+Datei-Cache|File cache
+GPU-Takt|GPU clock
+keine|none
+U/min|rpm
+GPU-Temperatur|GPU temperature
+CPU-Last|CPU load
+GPU-Last|GPU load
+mehr|more
+weniger|fewer
+FPS-Overlay|FPS overlay
+Temperatur-Warnung|Temperature warning
+RAM-Belegung|RAM usage
+DNS-Antwort|DNS response
+DNS-Server|DNS servers
+Windows-Optimierung|Windows Optimization
+Windows-Spielmodus|Windows Game Mode
+Autostart-Manager|Startup Manager
+\n\nNeu:\n|\n\nNew:\n
+WLAN|Wi-Fi
+GPU-Temp.|GPU temp.
+Steam-Shader-Cache|Steam shader cache
+FPS-Check|FPS check
+Auto-Boost|Auto boost
+-Cache| cache
+dd.MM.yyyy|d MMM yyyy
+„|“
+Aussehen und Sprache|Appearance and language
+Design|Theme
+Dunkel oder hell|Dark or light
+Dunkel|Dark
+Hell|Light
+Schon gespeicherte Einträge bleiben in ihrer Sprache|Entries that are already saved keep their language
+Spielberichte|Game reports
+Deine letzten Runden mit FPS, Rucklern und Temperatur|Your latest rounds with FPS, stutters and temperature
+Letzte Runden|Latest rounds
+Bericht löschen|Delete report
+Diesen Spielbericht endgültig löschen?|Permanently delete this game report?
+Noch keine Spielberichte|No game reports yet
+Lass TITAN BOOST beim Spielen geöffnet. Nach dem Ende eines erkannten Spiels steht der Bericht hier.|Keep TITAN BOOST open while you play. When a detected game ends, its report appears here.
+Latenz: |Latency: 
+Max. GPU-Temp.|Max GPU temp.

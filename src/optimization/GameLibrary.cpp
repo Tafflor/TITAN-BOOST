@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/optimization/GameLibrary.h"
 #include "titan/platform/WinUtil.h"
 #include <QDir>
@@ -168,14 +169,14 @@ QList<Game> GameLibrary::detect() const {
 
 Result GameLibrary::addManual(const QString& name, const QString& exe) {
     const QFileInfo f(exe);
-    if (!f.isFile() || f.suffix().compare("exe", Qt::CaseInsensitive) != 0) return Result::fail("Bitte eine vorhandene EXE-Datei wählen.");
+    if (!f.isFile() || f.suffix().compare("exe", Qt::CaseInsensitive) != 0) return Result::fail(tx("Bitte eine vorhandene EXE-Datei wählen."));
     if (!win::protectionReason(f.fileName(), f.absoluteFilePath(), win::windowsDir()).isEmpty())
-        return Result::fail("Windows- und Sicherheitsprogramme lassen sich nicht als Spiel hinzufügen.", Result::Code::NotAllowed);
+        return Result::fail(tx("Windows- und Sicherheitsprogramme lassen sich nicht als Spiel hinzufügen."), Result::Code::NotAllowed);
     const QString path = normal(f.absoluteFilePath());
-    if (!m_db.query("SELECT id FROM games WHERE exe=? COLLATE NOCASE", {path}).isEmpty()) return Result::fail("Dieses Spiel ist schon eingetragen.");
+    if (!m_db.query("SELECT id FROM games WHERE exe=? COLLATE NOCASE", {path}).isEmpty()) return Result::fail(tx("Dieses Spiel ist schon eingetragen."));
     return m_db.exec("INSERT INTO games(id,name,exe) VALUES(?,?,?)", {"manual:" + QUuid::createUuid().toString(QUuid::WithoutBraces),
                      name.trimmed().isEmpty() ? f.completeBaseName() : name.trimmed(), path})
-        ? Result::success() : Result::fail("Speichern fehlgeschlagen.");
+        ? Result::success() : Result::fail(tx("Speichern fehlgeschlagen."));
 }
 void GameLibrary::removeManual(const QString& id) { m_db.exec("DELETE FROM games WHERE id=?", {id}); }
 } // namespace titan

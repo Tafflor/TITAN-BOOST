@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/platform/WinUtil.h"
 #include <QDir>
 #include <QFileInfo>
@@ -11,7 +12,7 @@ QString errorText(DWORD code) {
     wchar_t* buf = nullptr;
     const DWORD n = FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
                                    nullptr, code, 0, reinterpret_cast<wchar_t*>(&buf), 0, nullptr);
-    QString s = n ? QString::fromWCharArray(buf, int(n)).trimmed() : QString("Fehler 0x%1").arg(code, 8, 16, QChar('0'));
+    QString s = n ? QString::fromWCharArray(buf, int(n)).trimmed() : QString(tx("Fehler 0x%1")).arg(code, 8, 16, QChar('0'));
     if (buf) LocalFree(buf);
     return s;
 }

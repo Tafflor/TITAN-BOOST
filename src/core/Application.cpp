@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/core/Application.h"
 #include "titan/core/Logger.h"
 #include "titan/platform/ChangeHandlers.h"
@@ -34,7 +35,7 @@ Application::~Application() {
 }
 
 bool Application::init(QString* error) {
-    if (!QDir().mkpath(dataDir)) { if (error) *error = "Der Datenordner ist nicht beschreibbar: " + dataDir; return false; }
+    if (!QDir().mkpath(dataDir)) { if (error) *error = tx("Der Datenordner ist nicht beschreibbar: ") + dataDir; return false; }
     Log::init(dataDir + "/logs");
     Log::info("app", QString("TITAN BOOST %1 startet, Adminrechte: %2").arg(TITAN_VERSION, win::isElevated() ? "ja" : "nein"));
     if (!db.open(error)) return false;
@@ -55,7 +56,7 @@ void Application::start() {
         }
     });
     connect(&gaming, &GamingOptimizer::gameEnded, this, [this] {
-        meter.cancel("Das Spiel wurde beendet, bevor die Messung fertig war.");
+        meter.cancel(tx("Das Spiel wurde beendet, bevor die Messung fertig war."));
         if (m_autoRecording)
             if (const qint64 id = stopRecording()) emit gameReport(id);
     });
@@ -95,8 +96,8 @@ qint64 Application::stopRecording() {
 bool Application::autostart() const { return win::regString(HKEY_CURRENT_USER, kRun, "TitanBoost").has_value(); }
 Result Application::setAutostart(bool on) {
     const QString cmd = "\"" + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + "\" --tray";
-    return backup.apply({BackupManager::newSession(), "Einstellungen", "registry", RegistryValueHandler::makeTarget("HKCU", kRun, "TitanBoost"),
-                         QString("TITAN BOOST beim Windows-Start %1").arg(on ? "öffnen" : "nicht mehr öffnen"),
+    return backup.apply({BackupManager::newSession(), tx("Einstellungen"), "registry", RegistryValueHandler::makeTarget("HKCU", kRun, "TitanBoost"),
+                         QString(tx("TITAN BOOST beim Windows-Start %1")).arg(on ? tx("öffnen") : tx("nicht mehr öffnen")),
                          on ? RegistryValueHandler::string(cmd) : RegistryValueHandler::absent(), false}).result;
 }
 } // namespace titan

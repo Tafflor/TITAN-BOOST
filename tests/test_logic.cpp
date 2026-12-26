@@ -109,10 +109,37 @@ private slots:
         m.cancel("x");
         QVERIFY(m.state() == BoostMeter::Aborted && !boosted && m.text() == "x");
     }
+    static QString text(const QString& path) { QFile f(path); return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).remove('\r') : QString(); }
+    // Jeder Text der Oberflaeche braucht eine englische Fassung mit denselben Platzhaltern.
+    void translationIsComplete() {
+        const QString root = QFINDTESTDATA("../resources/en.txt").chopped(16);
+        QHash<QString, QString> table;
+        for (const auto& l : text(root + "resources/en.txt").split('\n', Qt::SkipEmptyParts)) {
+            const QString de = l.section('|', 0, 0), en = l.section('|', 1);
+            QVERIFY2(!en.isEmpty() && !table.contains(de), qPrintable(l));
+            for (int i = 1; i < 10; ++i) QVERIFY2(de.contains("%" + QString::number(i)) == en.contains("%" + QString::number(i)), qPrintable(l));
+            table[de] = en;
+        }
+        static const QRegularExpression call("\\btx\\(((?:\\s*\\x22(?:[^\\x22\\\\]|\\\\.)*\\x22)+)\\)"), part("\\x22((?:[^\\x22\\\\]|\\\\.)*)\\x22");
+        int n = 0;
+        for (const auto* dir : {"src", "include"})
+            for (QDirIterator it(root + dir, {"*.cpp", "*.h"}, QDir::Files, QDirIterator::Subdirectories); it.hasNext();) {
+                const QString code = text(it.next());
+                QVERIFY(!code.contains("tx(\"Sicherheitssoftware"));   // Schutzpruefungen vergleichen diesen Text, er darf nicht von der Sprache abhaengen
+                for (const auto& m : call.globalMatch(code)) {
+                    QString key;
+                    for (const auto& p : part.globalMatch(m.captured(1))) key += p.captured(1);
+                    key.replace("\\u00a0", QChar(0xa0)).replace("\\\"", "\"");
+                    QVERIFY2(table.contains(key), qPrintable(it.fileName() + ": " + key));
+                    ++n;
+                }
+            }
+        QVERIFY(n > 600);
+    }
     void changelogIsComplete() {
-        QFile f(QFINDTESTDATA("../resources/changelog.txt"));
-        QVERIFY(f.open(QIODevice::ReadOnly));
-        const auto all = parseChangelog(QString::fromUtf8(f.readAll()));
+        const auto all = parseChangelog(text(QFINDTESTDATA("../resources/changelog.txt"))), en = parseChangelog(text(QFINDTESTDATA("../resources/changelog_en.txt")));
+        QCOMPARE(en.size(), all.size());
+        for (qsizetype i = 0; i < all.size(); ++i) QVERIFY2(en[i].version == all[i].version && en[i].items.size() == all[i].items.size(), qPrintable(all[i].version));
         QVERIFY(!all.isEmpty());
         QCOMPARE(all[0].version, QString(TITAN_VERSION));   // jede Version braucht ihre Neuheiten
         for (qsizetype i = 0; i < all.size(); ++i) {

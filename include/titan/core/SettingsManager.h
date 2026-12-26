@@ -19,6 +19,8 @@ public:
     bool gameReport() const;                    void setGameReport(bool on);
     bool tempWarning() const;                   void setTempWarning(bool on);
     int tempLimit() const;                      void setTempLimit(int celsius);
+    bool lightTheme() const;                    void setLightTheme(bool on);
+    bool english() const;                       void setEnglish(bool on);
     QString pingTarget() const;                 void setPingTarget(const QString& host);
     bool autoGameBoost() const;                 void setAutoGameBoost(bool on);
     /// Wurde schon gefragt, ob der Boost kuenftig automatisch starten soll?

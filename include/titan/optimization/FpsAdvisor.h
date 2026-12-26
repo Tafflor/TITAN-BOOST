@@ -1,4 +1,5 @@
 #pragma once
+#include "titan/core/Language.h"
 #include "titan/benchmark/PerformanceAnalyzer.h"
 #include <QObject>
 #include <functional>
@@ -31,7 +32,7 @@ public:
     BoostMeter(std::function<void(bool)> setBoost, std::function<bool()> boosted, QObject* parent = nullptr)
         : QObject(parent), m_set(std::move(setBoost)), m_boosted(std::move(boosted)) {}
     void start();
-    void cancel(const QString& reason = "Messung abgebrochen.");
+    void cancel(const QString& reason = tx("Messung abgebrochen."));
     void add(const std::vector<float>& frames, bool gameInForeground);
     State state() const { return m_state; }
     int percentDone() const;

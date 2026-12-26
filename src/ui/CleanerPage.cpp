@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/core/Async.h"
 #include "titan/monitoring/SystemInfo.h"
 #include "titan/optimization/DiskCleaner.h"
@@ -9,12 +10,12 @@ namespace titan::ui {
 namespace {
 class CleanerPage : public Page {
 public:
-    explicit CleanerPage(Application& a) : Page(a, "Datenträgerreiniger", "Räumt deine SSDs und HDDs auf, nachdem du die Übersicht geprüft hast") {
-        titleRow->addWidget(m_scan = button("Analysieren", "primary"), 0, Qt::AlignTop);
-        auto* c = new Card("Alle Laufwerke");
-        c->header->addWidget(m_clean = button("Auswahl löschen …", "primary"));
+    explicit CleanerPage(Application& a) : Page(a, tx("Datenträgerreiniger"), tx("Räumt deine SSDs und HDDs auf, nachdem du die Übersicht geprüft hast")) {
+        titleRow->addWidget(m_scan = button(tx("Analysieren"), "primary"), 0, Qt::AlignTop);
+        auto* c = new Card(tx("Alle Laufwerke"));
+        c->header->addWidget(m_clean = button(tx("Auswahl löschen …"), "primary"));
         m_clean->hide();
-        m_state = label("Starte die Analyse, um zu sehen, was sich entfernen lässt.", "muted", true);
+        m_state = label(tx("Starte die Analyse, um zu sehen, was sich entfernen lässt."), "muted", true);
         c->body->addWidget(m_state);
         c->body->addWidget(m_bar = new QProgressBar);
         m_bar->setTextVisible(false);
@@ -25,7 +26,7 @@ public:
         m_drives = new QVBoxLayout;
         m_drives->setSpacing(16);
         content->addLayout(m_drives);
-        content->addWidget(label("Gelöschte Dateien lassen sich nicht wiederherstellen. Downloads, Dokumente, Bilder, Spiele und Windows-Systemdateien sind ausgeschlossen, ebenso Dateien, die gerade benutzt werden.", "muted", true));
+        content->addWidget(label(tx("Gelöschte Dateien lassen sich nicht wiederherstellen. Downloads, Dokumente, Bilder, Spiele und Windows-Systemdateien sind ausgeschlossen, ebenso Dateien, die gerade benutzt werden."), "muted", true));
         content->addStretch();
         connect(m_scan, &QPushButton::clicked, this, [this] { scan(); });
         connect(m_clean, &QPushButton::clicked, this, [this] { clean({}); });
@@ -44,7 +45,7 @@ private:
         for (const auto& d : m_driveRows) if (d.clean) d.clean->setEnabled(!on);
     }
     void scan(const QString& prefix = {}) {
-        busy(true, prefix + "Dateien werden gesucht …");
+        busy(true, prefix + tx("Dateien werden gesucht …"));
         m_cancel = std::make_shared<std::atomic_bool>(false);
         runAsync(this, [c = m_cancel] {
             auto cats = DiskCleaner::scan(DiskCleaner::defaultCategories(), *c);
@@ -52,7 +53,7 @@ private:
         }, [this, prefix](const std::pair<QList<CleanCategory>, QList<VolumeInfo>>& r) {
             m_cats = r.first;
             show(r.second);
-            busy(false, prefix + "Analyse abgeschlossen. Prüfe die Auswahl.");
+            busy(false, prefix + tx("Analyse abgeschlossen. Prüfe die Auswahl."));
             m_clean->show();
             m_sum->show();
             sum();
@@ -66,21 +67,21 @@ private:
         for (const auto& v : volumes) {
             if (v.root.size() != 3) continue;
             const QString id = v.root.left(2).toUpper();
-            const QString type = !v.rotational ? "Laufwerk" : *v.rotational ? "HDD" : "SSD";
+            const QString type = !v.rotational ? tx("Laufwerk") : *v.rotational ? "HDD" : "SSD";
             auto* card = new Card(QString("%1 %2").arg(type, id));
             Drive d{id, nullptr, nullptr};
-            card->body->addWidget(label(QString("%1 von %2 frei").arg(formatBytes(double(v.free)), formatBytes(double(v.total))) + (v.label.isEmpty() ? "" : " · " + v.label), "muted", true));
+            card->body->addWidget(label(QString(tx("%1 von %2 frei")).arg(formatBytes(double(v.free)), formatBytes(double(v.total))) + (v.label.isEmpty() ? "" : " · " + v.label), "muted", true));
             auto* fill = new QProgressBar;
             fill->setTextVisible(false);
             fill->setRange(0, 1000);
             fill->setValue(v.total ? int((v.total - v.free) * 1000 / v.total) : 0);
-            fill->setAccessibleName(id + " belegt");
+            fill->setAccessibleName(id + tx(" belegt"));
             card->body->addWidget(fill);
             for (int i = 0; i < m_cats.size(); ++i) if (m_cats[i].drive == id) card->body->addWidget(row(i));
             if (!m_cats.isEmpty()) {
                 auto* foot = new QHBoxLayout;
                 foot->addWidget(d.sum = label("", nullptr, true), 1);
-                foot->addWidget(d.clean = button(id + " aufräumen …"));
+                foot->addWidget(d.clean = button(id + tx(" aufräumen …")));
                 connect(d.clean, &QPushButton::clicked, this, [this, id] { clean(id); });
                 card->body->addLayout(foot);
             }
@@ -98,7 +99,7 @@ private:
         h->setSpacing(14);
         auto* box = new QCheckBox;
         const bool usable = c.fileCount > 0 && !c.blocked;
-        box->setAccessibleName(QString("%1 auf %2 löschen").arg(c.name, c.drive));
+        box->setAccessibleName(QString(tx("%1 auf %2 löschen")).arg(c.name, c.drive));
         box->setEnabled(usable);
         box->setChecked(usable && c.recommended);
         box->setProperty("usable", usable);
@@ -110,11 +111,11 @@ private:
         v->addWidget(label(c.name));
         v->addWidget(label(c.description + (c.note.isEmpty() ? "" : "\n" + c.note), "muted", true));
         h->addLayout(v, 1);
-        auto* size = label(formatBytes(double(c.bytes)) + "\n" + QLocale(QLocale::German).toString(c.fileCount) + (c.fileCount == 1 ? " Datei" : " Dateien"));
+        auto* size = label(formatBytes(double(c.bytes)) + "\n" + numberLocale().toString(c.fileCount) + (c.fileCount == 1 ? tx(" Datei") : tx(" Dateien")));
         size->setAlignment(Qt::AlignRight | Qt::AlignTop);
         h->addWidget(size, 0, Qt::AlignTop);
         if (!c.recycleBin) {
-            auto* files = button("Dateien …");
+            auto* files = button(tx("Dateien …"));
             files->setEnabled(c.fileCount > 0);
             connect(files, &QPushButton::clicked, this, [this, i] { details(m_cats[i]); });
             h->addWidget(files, 0, Qt::AlignTop);
@@ -129,13 +130,13 @@ private:
         std::vector<CleanFile> f = c.files;
         const size_t n = std::min<size_t>(f.size(), 500);
         std::partial_sort(f.begin(), f.begin() + ptrdiff_t(n), f.end(), [](const auto& a, const auto& b) { return a.size > b.size; });
-        v->addWidget(label(f.size() > n ? QString("Die %1 größten von %2 Dateien").arg(n).arg(f.size()) : QString("%1 Dateien").arg(n), "muted"));
-        auto* t = new Table({"Datei", "Größe"}, 0);
+        v->addWidget(label(f.size() > n ? QString(tx("Die %1 größten von %2 Dateien")).arg(n).arg(f.size()) : QString(tx("%1 Dateien")).arg(n), "muted"));
+        auto* t = new Table({tx("Datei"), tx("Größe")}, 0);
         t->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         t->setRowCount(int(n));
         for (size_t i = 0; i < n; ++i) { t->set(int(i), 0, QDir::toNativeSeparators(f[i].path)); t->set(int(i), 1, formatBytes(double(f[i].size)), {}, true); }
         v->addWidget(t, 1);
-        auto* b = button("Schließen");
+        auto* b = button(tx("Schließen"));
         connect(b, &QPushButton::clicked, &d, &QDialog::accept);
         v->addWidget(b, 0, Qt::AlignRight);
         d.exec();
@@ -150,7 +151,7 @@ private:
         const auto show = [this](const QString& drive, QLabel* text, QPushButton* b) {
             quint64 n = 0;
             for (const auto& c : chosen(drive)) n += c.bytes;
-            text->setText("Ausgewählt: " + formatBytes(double(n)));
+            text->setText(tx("Ausgewählt: ") + formatBytes(double(n)));
             b->setEnabled(n > 0);
         };
         show({}, m_sum, m_clean);
@@ -158,17 +159,17 @@ private:
     }
     void clean(const QString& drive) {
         const auto l = chosen(drive);
-        QString text = "Diese Dateien werden endgültig gelöscht:\n";
-        for (const auto& c : l) text += QString("\n•  %1 %2: %3 %4, %5").arg(c.drive, c.name, QLocale(QLocale::German).toString(c.fileCount), c.fileCount == 1 ? "Datei" : "Dateien", formatBytes(double(c.bytes)));
-        if (l.isEmpty() || !confirm(this, "Endgültig löschen", text + "\n\nDas lässt sich nicht rückgängig machen.", "Endgültig löschen")) return;
-        busy(true, "Dateien werden gelöscht …");
+        QString text = tx("Diese Dateien werden endgültig gelöscht:\n");
+        for (const auto& c : l) text += QString("\n•  %1 %2: %3 %4, %5").arg(c.drive, c.name, numberLocale().toString(c.fileCount), c.fileCount == 1 ? tx("Datei") : tx("Dateien"), formatBytes(double(c.bytes)));
+        if (l.isEmpty() || !confirm(this, tx("Endgültig löschen"), text + tx("\n\nDas lässt sich nicht rückgängig machen."), tx("Endgültig löschen"))) return;
+        busy(true, tx("Dateien werden gelöscht …"));
         m_bar->setRange(0, 100);
         QPointer<CleanerPage> self(this);
         runAsync(this, [l, c = m_cancel, self] {
             return DiskCleaner::clean(l, *c, [self](int p) { QMetaObject::invokeMethod(qApp, [self, p] { if (self) self->m_bar->setValue(p); }); });
         }, [this](const CleanResult& r) {
-            scan(QString("%1 freigegeben, %2 Dateien gelöscht%3. ").arg(formatBytes(double(r.bytes))).arg(r.files)
-                .arg(r.skipped ? QString(", %1 benutzte oder geschützte Dateien ausgelassen").arg(r.skipped) : QString()));
+            scan(QString(tx("%1 freigegeben, %2 Dateien gelöscht%3. ")).arg(formatBytes(double(r.bytes))).arg(r.files)
+                .arg(r.skipped ? QString(tx(", %1 benutzte oder geschützte Dateien ausgelassen")).arg(r.skipped) : QString()));
         });
     }
     QPushButton *m_scan, *m_clean;
@@ -183,18 +184,18 @@ private:
 
 class StartupPage : public Page {
 public:
-    explicit StartupPage(Application& a) : Page(a, "Autostart", "Programme, die mit Windows starten. Deaktivierte Einträge bleiben erhalten") {
-        auto* refresh = button("Aktualisieren");
+    explicit StartupPage(Application& a) : Page(a, tx("Autostart"), tx("Programme, die mit Windows starten. Deaktivierte Einträge bleiben erhalten")) {
+        auto* refresh = button(tx("Aktualisieren"));
         titleRow->addWidget(refresh, 0, Qt::AlignTop);
-        auto* c = new Card("Einträge");
-        c->body->addWidget(m_state = label("Wird gelesen …", "muted", true));
-        c->body->addWidget(m_table = new Table({"Programm", "Herausgeber", "Quelle", "Speicherort", "Aktiv"}, 3));
+        auto* c = new Card(tx("Einträge"));
+        c->body->addWidget(m_state = label(tx("Wird gelesen …"), "muted", true));
+        c->body->addWidget(m_table = new Table({tx("Programm"), tx("Herausgeber"), tx("Quelle"), tx("Speicherort"), tx("Aktiv")}, 3));
         m_table->setMaxVisibleRows(60);
         m_table->setColumnWidthFixed(0, 230);
         m_table->setColumnWidthFixed(1, 170);
         m_table->setColumnWidthFixed(4, 76);
         content->addWidget(c);
-        content->addWidget(label("TITAN BOOST nutzt dieselben Schalter wie der Task-Manager. Einträge werden nie gelöscht, Sicherheits- und Anti-Cheat-Programme nicht abgeschaltet.", "muted", true));
+        content->addWidget(label(tx("TITAN BOOST nutzt dieselben Schalter wie der Task-Manager. Einträge werden nie gelöscht, Sicherheits- und Anti-Cheat-Programme nicht abgeschaltet."), "muted", true));
         content->addStretch();
         connect(refresh, &QPushButton::clicked, this, [this] { load(); });
     }
@@ -204,24 +205,24 @@ private:
         runAsync(this, [s = &app.startup] { return s->items(); }, [this](QList<StartupItem> l) {
             std::stable_sort(l.begin(), l.end(), [](const auto& a, const auto& b) { return a.enabled > b.enabled; });
             const int on = int(std::count_if(l.begin(), l.end(), [](const auto& i) { return i.enabled; }));
-            m_state->setText(QString("%1 von %2 Einträgen aktiv").arg(on).arg(l.size()));
+            m_state->setText(QString(tx("%1 von %2 Einträgen aktiv")).arg(on).arg(l.size()));
             m_table->clearContents();
             m_table->setRowCount(int(l.size()));
             for (int i = 0; i < l.size(); ++i) {
                 const auto& s = l[i];
                 m_table->set(i, 0, s.name)->setToolTip(s.command);
-                m_table->set(i, 1, s.publisher.isEmpty() ? "unbekannt" : s.publisher);
-                m_table->set(i, 2, s.source == StartupItem::RegistryRun ? "Registry" : s.source == StartupItem::StartupFolder ? "Startordner" : "Aufgabe")->setToolTip(s.location);
+                m_table->set(i, 1, s.publisher.isEmpty() ? tx("unbekannt") : s.publisher);
+                m_table->set(i, 2, s.source == StartupItem::RegistryRun ? "Registry" : s.source == StartupItem::StartupFolder ? tx("Startordner") : tx("Aufgabe"))->setToolTip(s.location);
                 m_table->set(i, 3, s.path)->setToolTip(s.path + "\n" + s.location);
                 auto* w = new QWidget;
                 auto* h = new QHBoxLayout(w);
                 h->setContentsMargins(8, 0, 8, 0);
-                auto* t = new Toggle(s.name + " beim Start ausführen");
+                auto* t = new Toggle(s.name + tx(" beim Start ausführen"));
                 t->setSilently(s.enabled);
-                if (!s.protectReason.isEmpty() && s.enabled) { t->setEnabled(false); t->setToolTip(s.protectReason + " bleibt aktiv"); }
+                if (!s.protectReason.isEmpty() && s.enabled) { t->setEnabled(false); t->setToolTip(tx(s.protectReason) + tx(" bleibt aktiv")); }
                 connect(t, &Toggle::toggled, this, [this, s, t](bool to) {
-                    if (!confirm(this, to ? "Autostart aktivieren" : "Autostart deaktivieren", to ? QString("„%1“ wieder mit Windows starten?").arg(s.name)
-                            : QString("„%1“ nicht mehr automatisch mit Windows starten?\n\nDas Programm bleibt installiert. Funktionen wie automatische Updates oder Synchronisierung laufen erst, wenn du es selbst öffnest.").arg(s.name), to ? "Aktivieren" : "Deaktivieren")) { t->setSilently(!to); return; }
+                    if (!confirm(this, to ? tx("Autostart aktivieren") : tx("Autostart deaktivieren"), to ? QString(tx("„%1“ wieder mit Windows starten?")).arg(s.name)
+                            : QString(tx("„%1“ nicht mehr automatisch mit Windows starten?\n\nDas Programm bleibt installiert. Funktionen wie automatische Updates oder Synchronisierung laufen erst, wenn du es selbst öffnest.")).arg(s.name), to ? tx("Aktivieren") : tx("Deaktivieren"))) { t->setSilently(!to); return; }
                     report(app.startup.setEnabled(s, to, BackupManager::newSession()));
                     load();
                 });

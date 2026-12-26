@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/platform/ProcessService.h"
 #include "titan/platform/WinUtil.h"
 #include <QDir>
@@ -155,7 +156,7 @@ QList<ProcessInfo> ProcessSampler::sample() {
 }
 
 Result requestClose(quint32 pid, quint64 created) {
-    if (!created || processCreationTime(pid) != created) return Result::fail("Das Programm läuft nicht mehr.", Result::Code::Gone);
+    if (!created || processCreationTime(pid) != created) return Result::fail(tx("Das Programm läuft nicht mehr."), Result::Code::Gone);
     struct Ctx { DWORD pid; int sent; } ctx{pid, 0};
     EnumWindows([](HWND h, LPARAM p) -> BOOL {
         auto* c = reinterpret_cast<Ctx*>(p);
@@ -164,6 +165,6 @@ Result requestClose(quint32 pid, quint64 created) {
         if (wp == c->pid && IsWindowVisible(h) && !GetWindow(h, GW_OWNER) && PostMessageW(h, WM_CLOSE, 0, 0)) ++c->sent;
         return TRUE;
     }, reinterpret_cast<LPARAM>(&ctx));
-    return ctx.sent ? Result::success() : Result::fail("Das Programm hat kein Fenster, das sich normal schließen lässt.");
+    return ctx.sent ? Result::success() : Result::fail(tx("Das Programm hat kein Fenster, das sich normal schließen lässt."));
 }
 } // namespace titan::win

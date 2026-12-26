@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/core/BackupManager.h"
 #include "titan/core/Logger.h"
 #include <QJsonDocument>
@@ -29,11 +30,11 @@ ValueResult<qint64> BackupManager::apply(const ChangeRequest& rq) {
     {
         QMutexLocker lock(&m_mutex);
         IChangeHandler* h = handler(rq.kind);
-        if (!h) return Result::fail("Unbekannte Änderungsart: " + rq.kind, Result::Code::NotAllowed);
+        if (!h) return Result::fail(tx("Unbekannte Änderungsart: ") + rq.kind, Result::Code::NotAllowed);
 
         const auto before = h->read(rq.target);
         if (!before)
-            return Result::fail("Der aktuelle Wert ist nicht lesbar, deshalb wurde nichts geändert. " + before.result.message,
+            return Result::fail(tx("Der aktuelle Wert ist nicht lesbar, deshalb wurde nichts geändert. ") + before.result.message,
                                 before.result.code);
         if (before.value == rq.newValue) return qint64(0);
 
@@ -42,7 +43,7 @@ ValueResult<qint64> BackupManager::apply(const ChangeRequest& rq) {
                        " VALUES(?,?,?,?,?,?,?,?,?,?)",
                        {rq.session, rq.module, rq.kind, rq.target, rq.description, toJson(before.value), toJson(rq.newValue),
                         QDateTime::currentMSecsSinceEpoch(), int(ChangeRecord::Pending), rq.temporary ? 1 : 0}, &id))
-            return Result::fail("Die Sicherung konnte nicht gespeichert werden, deshalb wurde nichts geändert.");
+            return Result::fail(tx("Die Sicherung konnte nicht gespeichert werden, deshalb wurde nichts geändert."));
 
         const Result wr = h->write(rq.target, rq.newValue);
         const auto after = h->read(rq.target);
@@ -51,11 +52,11 @@ ValueResult<qint64> BackupManager::apply(const ChangeRequest& rq) {
                 const Result rb = h->write(rq.target, before.value);
                 if (!rb) {
                     // Eintrag bleibt aktiv, damit der Benutzer ihn erneut zuruecksetzen kann.
-                    setState(id, ChangeRecord::Applied, "Rücksetzen nach Fehler nicht gelungen: " + rb.message);
-                    return Result::fail("Änderung unvollständig, siehe Wiederherstellung: " + rb.message);
+                    setState(id, ChangeRecord::Applied, tx("Rücksetzen nach Fehler nicht gelungen: ") + rb.message);
+                    return Result::fail(tx("Änderung unvollständig, siehe Wiederherstellung: ") + rb.message);
                 }
             }
-            const QString why = wr ? QString("Windows hat den neuen Wert nicht übernommen.") : wr.message;
+            const QString why = wr ? QString(tx("Windows hat den neuen Wert nicht übernommen.")) : wr.message;
             setState(id, ChangeRecord::Failed, why);
             Log::warn("backup", rq.description + " fehlgeschlagen: " + why);
             return Result::fail(why, wr ? Result::Code::Failed : wr.code);
@@ -69,7 +70,7 @@ ValueResult<qint64> BackupManager::apply(const ChangeRequest& rq) {
 
 Result BackupManager::revertRecord(const ChangeRecord& r, bool force) {
     IChangeHandler* h = handler(r.kind);
-    if (!h) return Result::fail("Keine Wiederherstellung für " + r.kind + " verfügbar.");
+    if (!h) return Result::fail(tx("Keine Wiederherstellung für ") + r.kind + tx(" verfügbar."));
     const auto now = h->read(r.target);
     if (!now) {
         if (now.result.code == Result::Code::Gone) {
@@ -80,11 +81,11 @@ Result BackupManager::revertRecord(const ChangeRecord& r, bool force) {
     }
     if (now.value != r.oldValue) {
         if (now.value != r.newValue && !force)
-            return Result::fail("Der Wert wurde seitdem von anderer Seite geändert.", Result::Code::Conflict);
+            return Result::fail(tx("Der Wert wurde seitdem von anderer Seite geändert."), Result::Code::Conflict);
         if (const Result w = h->write(r.target, r.oldValue); !w) return w;
         const auto check = h->read(r.target);
         if (!check || check.value != r.oldValue)
-            return Result::fail("Windows hat den ursprünglichen Wert nicht übernommen.");
+            return Result::fail(tx("Windows hat den ursprünglichen Wert nicht übernommen."));
     }
     setState(r.id, ChangeRecord::Reverted);
     Log::info("backup", QString("#%1 zurückgesetzt: %2").arg(r.id).arg(r.description));
@@ -96,7 +97,7 @@ Result BackupManager::revert(qint64 id, bool force) {
     {
         QMutexLocker lock(&m_mutex);
         const auto list = load("id=? AND state IN (0,1)", {id});
-        if (list.isEmpty()) return Result::fail("Diese Änderung ist nicht mehr aktiv.", Result::Code::NotFound);
+        if (list.isEmpty()) return Result::fail(tx("Diese Änderung ist nicht mehr aktiv."), Result::Code::NotFound);
         res = revertRecord(list.first(), force);
     }
     emit changed();
@@ -135,10 +136,10 @@ BackupManager::Summary BackupManager::recover() {
                 continue;
             }
             IChangeHandler* h = handler(r.kind);
-            const auto now = h ? h->read(r.target) : ValueResult<QJsonObject>(Result::fail("Kein Handler"));
+            const auto now = h ? h->read(r.target) : ValueResult<QJsonObject>(Result::fail(tx("Kein Handler")));
             if (!now) continue;
-            if (now.value == r.oldValue) setState(r.id, ChangeRecord::Failed, "Durch Programmende unterbrochen, nichts geändert.");
-            else setState(r.id, ChangeRecord::Applied, "Nach Unterbrechung geprüft.");
+            if (now.value == r.oldValue) setState(r.id, ChangeRecord::Failed, tx("Durch Programmende unterbrochen, nichts geändert."));
+            else setState(r.id, ChangeRecord::Applied, tx("Nach Unterbrechung geprüft."));
         }
     }
     emit changed();

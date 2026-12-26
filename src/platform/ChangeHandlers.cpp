@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/platform/ChangeHandlers.h"
 #include "titan/platform/PowerManager.h"
 #include "titan/platform/ProcessService.h"
@@ -50,7 +51,7 @@ bool RegistryValueHandler::isAllowed(const QString& target) {
 
 ValueResult<QJsonObject> RegistryValueHandler::read(const QString& target) {
     const auto t = parse(target);
-    if (!t || !isAllowed(target)) return Result::fail("Dieser Registry-Wert ist nicht freigegeben.", Result::Code::NotAllowed);
+    if (!t || !isAllowed(target)) return Result::fail(tx("Dieser Registry-Wert ist nicht freigegeben."), Result::Code::NotAllowed);
     HKEY key = nullptr;
     LONG rc = RegOpenKeyExW(t->root, win::w(t->path), 0, KEY_QUERY_VALUE | KEY_WOW64_64KEY, &key);
     if (rc == ERROR_FILE_NOT_FOUND) return absent();
@@ -67,7 +68,7 @@ ValueResult<QJsonObject> RegistryValueHandler::read(const QString& target) {
 
 Result RegistryValueHandler::write(const QString& target, const QJsonObject& v) {
     const auto t = parse(target);
-    if (!t || !isAllowed(target)) return Result::fail("Dieser Registry-Wert ist nicht freigegeben.", Result::Code::NotAllowed);
+    if (!t || !isAllowed(target)) return Result::fail(tx("Dieser Registry-Wert ist nicht freigegeben."), Result::Code::NotAllowed);
     HKEY key = nullptr;
     const bool remove = v["absent"].toBool();
     LONG rc = remove ? RegOpenKeyExW(t->root, win::w(t->path), 0, KEY_SET_VALUE | KEY_WOW64_64KEY, &key)
@@ -88,7 +89,7 @@ Result RegistryValueHandler::write(const QString& target, const QJsonObject& v) 
 // ---- Energieprofil --------------------------------------------------------
 ValueResult<QJsonObject> PowerPlanHandler::read(const QString&) {
     const QString g = win::activePowerPlan();
-    if (g.isEmpty()) return Result::fail("Das aktive Energieprofil ist nicht lesbar.");
+    if (g.isEmpty()) return Result::fail(tx("Das aktive Energieprofil ist nicht lesbar."));
     return plan(g);
 }
 Result PowerPlanHandler::write(const QString&, const QJsonObject& v) { return win::setActivePowerPlan(v["guid"].toString()); }
@@ -98,7 +99,7 @@ static Result openTask(const QString& path, ComPtr<IRegisteredTask>& task) {
     const auto check = [](HRESULT hr) {
         if (SUCCEEDED(hr)) return Result::success();
         if (hr == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND) || hr == HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND))
-            return Result::fail("Die Aufgabe existiert nicht mehr.", Result::Code::Gone);
+            return Result::fail(tx("Die Aufgabe existiert nicht mehr."), Result::Code::Gone);
         return Result::fail(win::errorText(DWORD(hr)), hr == E_ACCESSDENIED ? Result::Code::AccessDenied : Result::Code::Failed);
     };
     ComPtr<ITaskService> svc;
@@ -113,7 +114,7 @@ ValueResult<QJsonObject> TaskEnabledHandler::read(const QString& path) {
     ComPtr<IRegisteredTask> task;
     if (auto r = openTask(path, task); !r) return r;
     VARIANT_BOOL on = VARIANT_FALSE;
-    if (FAILED(task->get_Enabled(&on))) return Result::fail("Der Status der Aufgabe ist nicht lesbar.");
+    if (FAILED(task->get_Enabled(&on))) return Result::fail(tx("Der Status der Aufgabe ist nicht lesbar."));
     return enabled(on != VARIANT_FALSE);
 }
 Result TaskEnabledHandler::write(const QString& path, const QJsonObject& v) {
@@ -137,8 +138,8 @@ static Result openProcess(const QString& target, DWORD access, win::UniqueHandle
     const quint64 created = target.section(':', 1, 1).toULongLong();
     const QString name = target.section(':', 2);
     if (const quint64 now = win::processCreationTime(pid); !now || now != created)
-        return Result::fail("Der Prozess läuft nicht mehr.", Result::Code::Gone);
-    if (win::isAntiCheat(name)) return Result::fail("Anti-Cheat-Prozesse werden nie verändert.", Result::Code::NotAllowed);
+        return Result::fail(tx("Der Prozess läuft nicht mehr."), Result::Code::Gone);
+    if (win::isAntiCheat(name)) return Result::fail(tx("Anti-Cheat-Prozesse werden nie verändert."), Result::Code::NotAllowed);
     h = win::makeHandle(OpenProcess(access, FALSE, pid));
     return h ? Result::success() : fromWin32(GetLastError());
 }

@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/ui/MainWindow.h"
 #include "titan/monitoring/SystemInfo.h"
 #include "titan/platform/WinUtil.h"
@@ -6,6 +7,7 @@
 namespace titan::ui {
 void startBoost(Page* p);
 void showNews(QWidget* parent, const QString& lastSeen);
+void selectReport(Page* p, qint64 id);
 
 unsigned MainWindow::activateMessage() { static const UINT m = RegisterWindowMessageW(L"TitanBoostActivate"); return m; }
 
@@ -33,7 +35,7 @@ MainWindow::MainWindow(Application& a) : m_app(a), m_overlay(a) {
     m_brand = label("TITAN BOOST", "cardTitle");
     logo->addWidget(m_brand);
     logo->addWidget(m_version = label(TITAN_VERSION, "muted"));
-    m_version->setToolTip("Installierte Version");
+    m_version->setToolTip(tx("Installierte Version"));
     logo->addStretch();
     logo->setContentsMargins(6, 0, 0, 12);
     logo->setSpacing(10);
@@ -47,6 +49,8 @@ MainWindow::MainWindow(Application& a) : m_app(a), m_overlay(a) {
             if (to == "boost!") { open("boost"); startBoost(m_pages["boost"]); }
             else if (to == "gameboost!") startGameBoost();
             else if (to == "news!") showNews(this, TITAN_VERSION);
+            else if (to == "restyle!") QTimer::singleShot(0, qApp, [] { QCoreApplication::exit(kRestyle); });
+            else if (to.startsWith("report:")) { selectReport(m_pages["reports"], to.mid(7).toLongLong()); open("reports"); }
             else open(to);
         });
         side->addWidget(b);
@@ -56,23 +60,24 @@ MainWindow::MainWindow(Application& a) : m_app(a), m_overlay(a) {
         m_pages[id] = p;
     };
     add("dashboard", glyph::dashboard, "Dashboard", createDashboard(a));
-    add("boost", glyph::boost, "PC-Boost", createBoostPage(a));
+    add("boost", glyph::boost, tx("PC-Boost"), createBoostPage(a));
     add("gaming", glyph::gaming, "Gaming Booster", createGamingPage(a));
-    add("monitor", glyph::monitor, "FPS-Monitor", createMonitorPage(a));
+    add("monitor", glyph::monitor, tx("FPS-Monitor"), createMonitorPage(a));
+    add("reports", glyph::reports, tx("Spielberichte"), createReportsPage(a));
     side->addSpacing(10);
     add("cpu", glyph::cpu, "CPU", createCpuPage(a));
     add("ram", glyph::ram, "RAM", createRamPage(a));
     add("gpu", glyph::gpu, "GPU", createGpuPage(a));
     side->addSpacing(10);
     add("windows", glyph::windows, "Windows", createWindowsPage(a));
-    add("storage", glyph::storage, "Speicher", createStoragePage(a));
-    add("cleaner", glyph::cleaner, "Reiniger", createCleanerPage(a));
-    add("startup", glyph::startup, "Autostart", createStartupPage(a));
-    add("network", glyph::network, "Netzwerk", createNetworkPage(a));
+    add("storage", glyph::storage, tx("Speicher"), createStoragePage(a));
+    add("cleaner", glyph::cleaner, tx("Reiniger"), createCleanerPage(a));
+    add("startup", glyph::startup, tx("Autostart"), createStartupPage(a));
+    add("network", glyph::network, tx("Netzwerk"), createNetworkPage(a));
     add("benchmark", glyph::benchmark, "Benchmark", createBenchmarkPage(a));
     side->addStretch();
-    add("restore", glyph::restore, "Wiederherstellung", createRestorePage(a));
-    add("settings", glyph::settings, "Einstellungen", createSettingsPage(a));
+    add("restore", glyph::restore, tx("Wiederherstellung"), createRestorePage(a));
+    add("settings", glyph::settings, tx("Einstellungen"), createSettingsPage(a));
     h->addWidget(m_sidebar);
 
     auto* right = new QVBoxLayout;
@@ -87,19 +92,19 @@ MainWindow::MainWindow(Application& a) : m_app(a), m_overlay(a) {
     m_quick = label("", "muted");
     bh->addWidget(m_quick);
     bh->addStretch();
-    bh->addWidget(m_gameBoost = button("Boost starten", "primary"));
+    bh->addWidget(m_gameBoost = button(tx("Boost starten"), "primary"));
     m_gameBoost->hide();
     connect(m_gameBoost, &QPushButton::clicked, this, [this] {
         m_app.meter.cancel();
         m_app.gaming.boosted() ? m_app.gaming.endBoost() : startGameBoost();
     });
-    bh->addWidget(m_update = button("Neues Update", "primary"));
+    bh->addWidget(m_update = button(tx("Neues Update"), "primary"));
     m_update->hide();
     connect(m_update, &QPushButton::clicked, this, [this] { showUpdate(); });
     if (win::isElevated()) bh->addWidget(label("Administrator", "muted"));
     else {
-        auto* adm = button("Als Administrator starten");
-        adm->setToolTip("Schaltet FPS-Messung, systemweite Autostart-Einträge und die Startzeitmessung frei");
+        auto* adm = button(tx("Als Administrator starten"));
+        adm->setToolTip(tx("Schaltet FPS-Messung, systemweite Autostart-Einträge und die Startzeitmessung frei"));
         connect(adm, &QPushButton::clicked, this, [] { if (win::relaunchElevated()) QCoreApplication::quit(); });
         bh->addWidget(m_admin = adm);
     }
@@ -111,8 +116,8 @@ MainWindow::MainWindow(Application& a) : m_app(a), m_overlay(a) {
     m_tray.setIcon(icon);
     m_tray.setToolTip("TITAN BOOST " TITAN_VERSION);
     auto* menu = new QMenu(this);
-    menu->addAction("Öffnen", this, [this] { showAndRaise(); });
-    menu->addAction("Beenden", this, [this] { m_quit = true; close(); QCoreApplication::quit(); });
+    menu->addAction(tx("Öffnen"), this, [this] { showAndRaise(); });
+    menu->addAction(tx("Beenden"), this, [this] { m_quit = true; close(); QCoreApplication::quit(); });
     m_tray.setContextMenu(menu);
     connect(&m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) { if (r == QSystemTrayIcon::Trigger) showAndRaise(); });
     m_tray.show();
@@ -121,40 +126,38 @@ MainWindow::MainWindow(Application& a) : m_app(a), m_overlay(a) {
     connect(&a.gaming, &GamingOptimizer::gameStarted, this, [this](const QString& name, quint32, bool boosted) {
         refreshGame();
         if (boosted) return;
-        tell(name + " erkannt", "Klicke hier, um den Boost zu starten.", [this] { startGameBoost(); });
+        tell(name + tx(" erkannt"), tx("Klicke hier, um den Boost zu starten."), [this] { startGameBoost(); });
     });
     connect(&a.gaming, &GamingOptimizer::gameEnded, this, &MainWindow::refreshGame);
     connect(&a.gaming, &GamingOptimizer::boostChanged, this, &MainWindow::refreshGame);
     connect(&a.meter, &BoostMeter::finished, this, [this] {
-        tell("Boost-Messung fertig", m_app.meter.text(), [this] { showAndRaise(); open("gaming"); });
+        tell(tx("Boost-Messung fertig"), m_app.meter.text(), [this] { showAndRaise(); open("gaming"); });
     });
     connect(&a, &Application::gameReport, this, [this](qint64 id) {
         if (!m_app.settings.gameReport()) return;
         const auto s = m_app.recorder.load(id);
         if (!s || s->started.secsTo(s->ended) < 60) return;
-        tell("Spielbericht: " + s->game, formatDuration(quint64(s->started.secsTo(s->ended))) + " gespielt" + (s->frames ? QString(", im Schnitt %1 FPS").arg(s->frames->avgFps, 0, 'f', 0) : QString()) + ". Klicke hier für den Bericht.",
-             [this, id] { showAndRaise(); open("monitor"); showReport(this, m_app, id); });
+        tell(tx("Spielbericht: ") + s->game, formatDuration(quint64(s->started.secsTo(s->ended))) + tx(" gespielt") + (s->frames ? QString(tx(", im Schnitt %1 FPS")).arg(s->frames->avgFps, 0, 'f', 0) : QString()) + tx(". Klicke hier für den Bericht."),
+             [this, id] { showAndRaise(); selectReport(m_pages["reports"], id); open("reports"); });
     });
     connect(&a, &Application::gpuHot, this, [this](double c) {
-        tell("Grafikkarte ist heiß", QString("%1 °C seit mindestens 10 Sekunden. Prüfe Lüfter und Staub oder begrenze die FPS im Spiel.").arg(c, 0, 'f', 0), [this] { showAndRaise(); open("gpu"); });
+        tell(tx("Grafikkarte ist heiß"), QString(tx("%1 °C seit mindestens 10 Sekunden. Prüfe Lüfter und Staub oder begrenze die FPS im Spiel.")).arg(c, 0, 'f', 0), [this] { showAndRaise(); open("gpu"); });
     });
     connect(&a.updater, &Updater::changed, this, [this] {
+        refreshUpdate();
         const auto& u = m_app.updater;
-        m_update->setVisible(u.available().has_value());
-        m_update->setEnabled(u.state() == Updater::Available);
-        m_update->setText(u.state() == Updater::Downloading ? QString("Update wird geladen, %1 %").arg(u.percent())
-                          : u.state() == Updater::Installing ? QString("Update wird installiert …") : "Neues Update " + (u.available() ? u.available()->version : QString()));
-        if (u.state() == Updater::Available && !u.message().isEmpty()) notify(this, "Update nicht installiert", u.message());
+        if (u.state() == Updater::Available && !u.message().isEmpty()) notify(this, tx("Update nicht installiert"), u.message());
     });
+    refreshUpdate();
     connect(&a.updater, &Updater::found, this, [this](const QString& v) {
-        tell("Neues Update", "TITAN BOOST " + v + " ist da. Klicke hier, um es zu installieren.", [this] { showAndRaise(); showUpdate(); });
+        tell(tx("Neues Update"), "TITAN BOOST " + v + tx(" ist da. Klicke hier, um es zu installieren."), [this] { showAndRaise(); showUpdate(); });
     });
     connect(&m_tray, &QSystemTrayIcon::messageClicked, this, [this] { if (const auto f = m_onMessage) f(); });
     connect(&a.updater, &Updater::quitRequested, this, [this] { m_quit = true; close(); QCoreApplication::quit(); });
     open("dashboard");
 
-    const BOOL dark = TRUE;
-    const COLORREF caption = RGB(0x14, 0x16, 0x1d);
+    const BOOL dark = !lightTheme();
+    const COLORREF caption = RGB(color::sidebar.red(), color::sidebar.green(), color::sidebar.blue());
     const HWND w = reinterpret_cast<HWND>(winId());
     DwmSetWindowAttribute(w, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &dark, sizeof dark);
     DwmSetWindowAttribute(w, 35 /* DWMWA_CAPTION_COLOR, ab Windows 11 */, &caption, sizeof caption);
@@ -176,11 +179,19 @@ void MainWindow::refreshGame() {
     m_gameBoost->setVisible(g.gameRunning());
     if (g.gameRunning()) {
         const QString name = m_gameBoost->fontMetrics().elidedText(g.currentGame().name, Qt::ElideRight, 150);
-        m_gameBoost->setText(name + (g.boosted() ? ": Boost beenden" : ": Boost starten"));
-        m_gameBoost->setToolTip(g.boosted() ? g.boostLog().join("\n") : g.currentGame().name + " läuft ohne Boost");
+        m_gameBoost->setText(name + (g.boosted() ? tx(": Boost beenden") : tx(": Boost starten")));
+        m_gameBoost->setToolTip(g.boosted() ? g.boostLog().join("\n") : g.currentGame().name + tx(" läuft ohne Boost"));
     }
     // Im schmalen Fenster ist nicht genug Platz fuer beide Knoepfe.
     if (m_admin) m_admin->setVisible(!(g.gameRunning() && width() < 1080));
+}
+
+void MainWindow::refreshUpdate() {
+    const auto& u = m_app.updater;
+    m_update->setVisible(u.available().has_value());
+    m_update->setEnabled(u.state() == Updater::Available);
+    m_update->setText(u.state() == Updater::Downloading ? QString(tx("Update wird geladen, %1 %")).arg(u.percent())
+                      : u.state() == Updater::Installing ? QString(tx("Update wird installiert …")) : tx("Neues Update ") + (u.available() ? u.available()->version : QString()));
 }
 
 void MainWindow::startGameBoost() {
@@ -189,14 +200,14 @@ void MainWindow::startGameBoost() {
     const bool ask = !m_app.settings.autoGameBoost() && !m_app.settings.autoBoostAsked();
     if (ask || !g.configured()) {
         showAndRaise();
-        QString text = "TITAN BOOST optimiert " + g.currentGame().name + " und setzt nach dem Spielen alles zurück.";
-        if (!g.configured()) text += "\n\nEmpfohlen und jetzt ausgewählt:\n• Energieprofil „Höchstleistung“, falls vorhanden\n• Leicht erhöhte Spielpriorität, außer ein Anti-Cheat läuft\n• Rechenintensive Hintergrundprogramme zurückstellen, sie laufen weiter\n\nAlles kannst du im Gaming Booster ändern.";
-        if (ask) text += "\n\nSoll der Boost künftig bei jedem erkannten Spiel von selbst starten?";
-        QMessageBox box(QMessageBox::NoIcon, "Spiel boosten", text, QMessageBox::NoButton, this);
+        QString text = tx("TITAN BOOST optimiert ") + g.currentGame().name + tx(" und setzt nach dem Spielen alles zurück.");
+        if (!g.configured()) text += tx("\n\nEmpfohlen und jetzt ausgewählt:\n• Energieprofil „Höchstleistung“, falls vorhanden\n• Leicht erhöhte Spielpriorität, außer ein Anti-Cheat läuft\n• Rechenintensive Hintergrundprogramme zurückstellen, sie laufen weiter\n\nAlles kannst du im Gaming Booster ändern.");
+        if (ask) text += tx("\n\nSoll der Boost künftig bei jedem erkannten Spiel von selbst starten?");
+        QMessageBox box(QMessageBox::NoIcon, tx("Spiel boosten"), text, QMessageBox::NoButton, this);
         box.setTextFormat(Qt::PlainText);
-        auto* always = ask ? box.addButton("Immer automatisch", QMessageBox::AcceptRole) : nullptr;
-        auto* once = box.addButton(ask ? "Nur dieses Mal" : "Boost starten", QMessageBox::AcceptRole);
-        auto* cancel = box.addButton("Abbrechen", QMessageBox::RejectRole);
+        auto* always = ask ? box.addButton(tx("Immer automatisch"), QMessageBox::AcceptRole) : nullptr;
+        auto* once = box.addButton(ask ? tx("Nur dieses Mal") : tx("Boost starten"), QMessageBox::AcceptRole);
+        auto* cancel = box.addButton(tx("Abbrechen"), QMessageBox::RejectRole);
         box.setDefaultButton(always ? always : once);
         box.setEscapeButton(cancel);
         box.exec();
@@ -217,11 +228,11 @@ void MainWindow::showUpdate() {
     const auto& u = m_app.updater;
     if (!u.available() || u.state() != Updater::Available) return;
     const auto i = *u.available();
-    QString text = QString("TITAN BOOST %1 ist da. Du hast Version %2.").arg(i.version, TITAN_VERSION);
-    if (!i.notes.isEmpty()) text += "\n\nNeu:\n" + i.notes;
-    text += QString("\n\nDownload: %1. TITAN BOOST startet danach neu, deine Einstellungen bleiben erhalten.").arg(formatBytes(double(i.size)));
-    if (m_app.gaming.gameRunning()) text += "\n\nEs läuft gerade ein Spiel. Installiere das Update besser danach.";
-    if (confirm(this, "Neues Update", text, "Jetzt installieren")) m_app.updater.install();
+    QString text = QString(tx("TITAN BOOST %1 ist da. Du hast Version %2.")).arg(i.version, TITAN_VERSION);
+    if (!i.notes.isEmpty()) text += tx("\n\nNeu:\n") + i.notes;
+    text += QString(tx("\n\nDownload: %1. TITAN BOOST startet danach neu, deine Einstellungen bleiben erhalten.")).arg(formatBytes(double(i.size)));
+    if (m_app.gaming.gameRunning()) text += tx("\n\nEs läuft gerade ein Spiel. Installiere das Update besser danach.");
+    if (confirm(this, tx("Neues Update"), text, tx("Jetzt installieren"))) m_app.updater.install();
 }
 
 void MainWindow::onSample(const SystemSnapshot& s, const std::vector<float>& frames) {

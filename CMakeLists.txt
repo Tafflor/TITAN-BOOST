@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(TitanBoost VERSION 1.8.0 LANGUAGES CXX)
+project(TitanBoost VERSION 1.9.0 LANGUAGES CXX)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "TITAN BOOST wird mit MSVC fuer Windows x64 gebaut.")
@@ -45,7 +45,7 @@ target_precompile_headers(titan_core PRIVATE <windows.h> <objbase.h> <QObject> <
 file(GLOB UI_SOURCES CONFIGURE_DEPENDS src/ui/*.cpp include/titan/ui/*.h)
 add_library(titan_ui STATIC ${UI_SOURCES})
 target_link_libraries(titan_ui PUBLIC titan_core Qt6::Gui Qt6::Widgets dwmapi)
-qt_add_resources(titan_ui titan_resources PREFIX "/" FILES resources/changelog.txt resources/check.png resources/arrow.png assets/titanboost.png)
+qt_add_resources(titan_ui titan_resources PREFIX "/" FILES resources/changelog.txt resources/changelog_en.txt resources/en.txt resources/arrow_light.png resources/check.png resources/arrow.png assets/titanboost.png)
 target_precompile_headers(titan_ui PRIVATE <QtWidgets> <QtConcurrent> "${CMAKE_SOURCE_DIR}/include/titan/core/Application.h")
 
 configure_file(resources/version.rc.in "${CMAKE_BINARY_DIR}/version.rc" @ONLY)

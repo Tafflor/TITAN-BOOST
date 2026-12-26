@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
@@ -53,7 +54,7 @@ QList<AdapterInfo> NetworkAnalyzer::adapters() {
         i.name = QString::fromWCharArray(a->FriendlyName);
         i.description = QString::fromWCharArray(a->Description);
         i.wireless = a->IfType == IF_TYPE_IEEE80211;
-        i.type = i.wireless ? "WLAN" : a->IfType == IF_TYPE_ETHERNET_CSMACD ? "Ethernet" : a->IfType == IF_TYPE_TUNNEL ? "Tunnel" : "Sonstige";
+        i.type = i.wireless ? tx("WLAN") : a->IfType == IF_TYPE_ETHERNET_CSMACD ? "Ethernet" : a->IfType == IF_TYPE_TUNNEL ? tx("Tunnel") : tx("Sonstige");
         i.linkBps = a->ReceiveLinkSpeed == ~0ull ? 0 : a->ReceiveLinkSpeed;
         for (auto* u = a->FirstUnicastAddress; u; u = u->Next)
             if (u->Address.lpSockaddr->sa_family == AF_INET && i.ipv4.isEmpty()) i.ipv4 = addr(u->Address);
@@ -73,7 +74,7 @@ PingStats NetworkAnalyzer::ping(const QString& host, int count, const std::atomi
     ADDRINFOW hints{}, *info = nullptr;
     hints.ai_family = AF_INET;
     if (s.target.isEmpty() || GetAddrInfoW(win::w(s.target), nullptr, &hints, &info) != 0 || !info) {
-        s.error = "Der Name „" + s.target + "“ lässt sich nicht auflösen.";
+        s.error = tx("Der Name „") + s.target + tx("“ lässt sich nicht auflösen.");
         return s;
     }
     const IN_ADDR ip = reinterpret_cast<sockaddr_in*>(info->ai_addr)->sin_addr;
@@ -126,27 +127,27 @@ QList<NetFinding> NetworkAnalyzer::evaluate(const PingStats& gw, const PingStats
     // Viele Router beantworten keine Pings. Antwortet das Internet, ist das kein Fehler.
     const bool gwKnown = gw.received > 0;
     if (!gwKnown && !net.received) {
-        f << NetFinding{false, "Keine Verbindung", "Weder Router noch Internet antworten. Prüfe Kabel, WLAN und Router."};
+        f << NetFinding{false, tx("Keine Verbindung"), tx("Weder Router noch Internet antworten. Prüfe Kabel, WLAN und Router.")};
     } else if (gwKnown && (gw.loss() > 1 || gw.average() > 15)) {
-        f << NetFinding{false, "Problem im Heimnetz", QString("Der Router antwortet in %1 bei %2 % Verlust. %3").arg(ms(gw.average())).arg(formatNumber(gw.loss(), 0))
-            .arg(wireless ? "Ein LAN-Kabel oder ein Platz näher am Router hilft meist am stärksten." : "Prüfe Kabel, Switch und Auslastung des Routers.")};
+        f << NetFinding{false, tx("Problem im Heimnetz"), QString(tx("Der Router antwortet in %1 bei %2 % Verlust. %3")).arg(ms(gw.average())).arg(formatNumber(gw.loss(), 0))
+            .arg(wireless ? tx("Ein LAN-Kabel oder ein Platz näher am Router hilft meist am stärksten.") : tx("Prüfe Kabel, Switch und Auslastung des Routers."))};
     } else if (gwKnown) {
-        f << NetFinding{true, "Heimnetz in Ordnung", QString("Der Router antwortet in %1.").arg(ms(gw.average()))};
+        f << NetFinding{true, tx("Heimnetz in Ordnung"), QString(tx("Der Router antwortet in %1.")).arg(ms(gw.average()))};
     } else {
-        f << NetFinding{true, "Router antwortet nicht auf Ping", "Das ist bei vielen Geräten so eingestellt und kein Fehler."};
+        f << NetFinding{true, tx("Router antwortet nicht auf Ping"), tx("Das ist bei vielen Geräten so eingestellt und kein Fehler.")};
     }
     if (net.received) {
-        if (net.loss() > 1) f << NetFinding{false, QString("%1 % Paketverlust").arg(formatNumber(net.loss(), 1)), gwKnown && gw.loss() <= 1 ? "Der Verlust entsteht hinter deinem Router. Zuständig ist der Internetanbieter oder das Ziel." : "In Spielen zeigt sich das als Ruckeln."};
-        else f << NetFinding{true, "Kein nennenswerter Paketverlust", QString("%1 von %2 Paketen beantwortet.").arg(net.received).arg(net.sent)};
-        if (net.average() > 80) f << NetFinding{false, "Hohe Latenz: " + ms(net.average()), "Für schnelle Onlinespiele sind weniger als 50 ms gut. Wähle Server in deiner Nähe."};
-        else f << NetFinding{true, "Latenz: " + ms(net.average()), "Das ist für Onlinespiele geeignet."};
-        if (net.jitter() > 15) f << NetFinding{false, "Schwankende Latenz: " + ms(net.jitter()), "Oft lastet ein Download oder Upload die Leitung aus."};
+        if (net.loss() > 1) f << NetFinding{false, QString(tx("%1 % Paketverlust")).arg(formatNumber(net.loss(), 1)), gwKnown && gw.loss() <= 1 ? tx("Der Verlust entsteht hinter deinem Router. Zuständig ist der Internetanbieter oder das Ziel.") : tx("In Spielen zeigt sich das als Ruckeln.")};
+        else f << NetFinding{true, tx("Kein nennenswerter Paketverlust"), QString(tx("%1 von %2 Paketen beantwortet.")).arg(net.received).arg(net.sent)};
+        if (net.average() > 80) f << NetFinding{false, tx("Hohe Latenz: ") + ms(net.average()), tx("Für schnelle Onlinespiele sind weniger als 50 ms gut. Wähle Server in deiner Nähe.")};
+        else f << NetFinding{true, tx("Latenz: ") + ms(net.average()), tx("Das ist für Onlinespiele geeignet.")};
+        if (net.jitter() > 15) f << NetFinding{false, tx("Schwankende Latenz: ") + ms(net.jitter()), tx("Oft lastet ein Download oder Upload die Leitung aus.")};
     } else if (gwKnown) {
-        f << NetFinding{false, "Ziel antwortet nicht", net.error.isEmpty() ? "Der Router ist erreichbar, das Ziel nicht. Manche Server blockieren Pings, teste ein anderes Ziel." : net.error};
+        f << NetFinding{false, tx("Ziel antwortet nicht"), net.error.isEmpty() ? tx("Der Router ist erreichbar, das Ziel nicht. Manche Server blockieren Pings, teste ein anderes Ziel.") : net.error};
     }
-    if (!dns) f << NetFinding{false, "DNS antwortet nicht", "Namen lassen sich nicht auflösen. Prüfe die DNS-Server deines Adapters."};
-    else if (*dns > 100) f << NetFinding{false, "DNS ist langsam: " + ms(*dns), "Das verzögert Verbindungsaufbau und Webseiten, nicht den Ping im Spiel."};
-    else f << NetFinding{true, "DNS antwortet in " + ms(*dns), "Das ist unauffällig."};
+    if (!dns) f << NetFinding{false, tx("DNS antwortet nicht"), tx("Namen lassen sich nicht auflösen. Prüfe die DNS-Server deines Adapters.")};
+    else if (*dns > 100) f << NetFinding{false, tx("DNS ist langsam: ") + ms(*dns), tx("Das verzögert Verbindungsaufbau und Webseiten, nicht den Ping im Spiel.")};
+    else f << NetFinding{true, tx("DNS antwortet in ") + ms(*dns), tx("Das ist unauffällig.")};
     return f;
 }
 

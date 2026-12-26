@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/ui/Widgets.h"
 #include "titan/monitoring/SystemInfo.h"
 #include <QtWidgets>
@@ -5,7 +6,6 @@
 
 namespace titan::ui {
 namespace {
-const QLocale kDe(QLocale::German);
 bool animationsOn() { return QApplication::isEffectEnabled(Qt::UI_AnimateMenu); }   // Windows-Einstellung "Animationseffekte"
 /// Runder Achsenendwert: 1, 2, 2.5 oder 5 mal Zehnerpotenz.
 double niceMax(double v) {
@@ -32,8 +32,8 @@ QPushButton* button(const QString& t, const char* style) {
     b->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
     return b;
 }
-QString value(const std::optional<double>& v, const QString& unit, int d) { return v ? kDe.toString(*v, 'f', d) + " " + unit : QString("nicht verfügbar"); }
-QString percent(const std::optional<double>& v) { return v ? kDe.toString(*v, 'f', 0) + " %" : QString("–"); }
+QString value(const std::optional<double>& v, const QString& unit, int d) { return v ? numberLocale().toString(*v, 'f', d) + " " + unit : QString(tx("nicht verfügbar")); }
+QString percent(const std::optional<double>& v) { return v ? numberLocale().toString(*v, 'f', 0) + " %" : QString("–"); }
 
 Card::Card(const QString& title, QWidget* parent) : QFrame(parent), body(new QVBoxLayout(this)) {
     setObjectName("card");
@@ -93,7 +93,7 @@ void Gauge::paintEvent(QPaintEvent*) {
     f.setWeight(QFont::DemiBold);
     p.setFont(f);
     p.setPen(color::text);
-    p.drawText(rect().adjusted(0, -8, 0, -8), Qt::AlignCenter, m_value ? kDe.toString(m_shown, 'f', 0) + " %" : "–");
+    p.drawText(rect().adjusted(0, -8, 0, -8), Qt::AlignCenter, m_value ? numberLocale().toString(m_shown, 'f', 0) + " %" : "–");
     f.setPixelSize(13);
     f.setWeight(QFont::Normal);
     p.setFont(f);
@@ -144,8 +144,8 @@ void Chart::paintEvent(QPaintEvent*) {
     p.setFont(f);
     p.setPen(color::text);
     QString right;
-    if (hover >= 0) right = clock(m_data[size_t(hover)].first - m_data.front().first) + "   " + kDe.toString(*m_data[size_t(hover)].second, 'f', m_decimals) + " " + m_unit;
-    else if (last) right = kDe.toString(*last, 'f', m_decimals) + " " + m_unit;
+    if (hover >= 0) right = clock(m_data[size_t(hover)].first - m_data.front().first) + "   " + numberLocale().toString(*m_data[size_t(hover)].second, 'f', m_decimals) + " " + m_unit;
+    else if (last) right = numberLocale().toString(*last, 'f', m_decimals) + " " + m_unit;
     p.drawText(QRectF(4, 0, width() - 12, 24), Qt::AlignRight | Qt::AlignVCenter, right);
 
     f.setPixelSize(11);
@@ -164,7 +164,7 @@ void Chart::paintEvent(QPaintEvent*) {
         p.drawLine(QPointF(plot.left(), y), QPointF(plot.right(), y));
         p.setPen(color::muted);
         const double v = top * i / 2;
-        p.drawText(QRectF(0, y - 8, 38, 16), Qt::AlignRight | Qt::AlignVCenter, kDe.toString(v, 'f', top / 2 == std::floor(top / 2) ? 0 : 1));
+        p.drawText(QRectF(0, y - 8, 38, 16), Qt::AlignRight | Qt::AlignVCenter, numberLocale().toString(v, 'f', top / 2 == std::floor(top / 2) ? 0 : 1));
     }
     const double t0 = m_data.front().first, span = std::max(1e-9, m_data.back().first - t0);
     p.drawText(QRectF(plot.left(), plot.bottom() + 4, 80, 16), Qt::AlignLeft, "0:00");
@@ -250,17 +250,17 @@ void Toggle::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const QRectF r(1.5, 1.5, width() - 3, height() - 3);
-    p.setPen(QPen(hasFocus() ? color::text : isChecked() ? color::cpu : QColor(0x56, 0x60, 0x75), 1.2));
-    p.setBrush(isChecked() ? (isEnabled() ? color::cpu : QColor(0x2b, 0x3f, 0x63)) : color::raised);
+    p.setPen(QPen(hasFocus() ? color::text : isChecked() ? color::cpu : color::faint, 1.2));
+    p.setBrush(isChecked() ? (isEnabled() ? color::cpu : color::accentOff) : color::raised);
     p.drawRoundedRect(r, r.height() / 2, r.height() / 2);
     p.setPen(Qt::NoPen);
-    p.setBrush(isEnabled() ? color::text : color::muted);
+    p.setBrush(!isEnabled() ? color::muted : isChecked() ? QColor(Qt::white) : color::knob);
     p.drawEllipse(QPointF(12 + m_pos * (width() - 24), height() / 2.0), 7, 7);
 }
 
 BoostButton::BoostButton(QWidget* parent) : QAbstractButton(parent) {
     setText("BOOST");
-    setAccessibleName("System analysieren und Optimierungen vorschlagen");
+    setAccessibleName(tx("System analysieren und Optimierungen vorschlagen"));
     setCursor(Qt::PointingHandCursor);
     setFixedSize(190, 190);
     m_glow.setStartValue(0.0);
@@ -284,7 +284,7 @@ void BoostButton::paintEvent(QPaintEvent*) {
     if (m_busy) p.drawArc(QRectF(c.x() - 88, c.y() - 88, 176, 176), 90 * 16, int(-360 * 16 * m_percent / 100.0));
     else { p.setOpacity(0.55 + 0.45 * g); p.drawEllipse(c, 88, 88); p.setOpacity(1); }
     p.setPen(hasFocus() ? QPen(color::text, 2) : QPen(Qt::NoPen));
-    p.setBrush(isDown() || m_busy ? QBrush(color::raised) : QBrush(grad));
+    p.setBrush(isDown() || m_busy ? QBrush(color::busy) : QBrush(grad));
     p.drawEllipse(c, 74, 74);
     p.setPen(Qt::white);
     if (m_busy) {
@@ -318,16 +318,16 @@ void NavButton::paintEvent(QPaintEvent*) {
     p.setRenderHint(QPainter::Antialiasing);
     if (isChecked() || underMouse()) {
         p.setPen(Qt::NoPen);
-        p.setBrush(isChecked() ? QColor(0x22, 0x2b, 0x40) : color::raised);
+        p.setBrush(isChecked() ? color::navActive : color::raised);
         p.drawRoundedRect(rect(), 8, 8);
     }
     if (hasFocus()) { p.setPen(QPen(color::cpu, 1)); p.setBrush(Qt::NoBrush); p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 8, 8); }
     p.setFont(iconFont(17));
-    p.setPen(isChecked() ? QColor(0x8f, 0xb8, 0xf5) : color::muted);
+    p.setPen(isChecked() ? color::accentText : color::muted);
     p.drawText(m_compact ? rect() : QRect(12, 0, 24, height()), Qt::AlignCenter, QString(QChar(m_icon)));
     if (m_compact) return;
     p.setFont(font());
-    p.setPen(isChecked() ? color::text : QColor(0xc3, 0xc9, 0xd6));
+    p.setPen(isChecked() ? color::text : color::nav);
     p.drawText(rect().adjusted(48, 0, -4, 0), Qt::AlignLeft | Qt::AlignVCenter, m_text);
 }
 
@@ -402,7 +402,7 @@ bool confirm(QWidget* parent, const QString& title, const QString& text, const Q
     QMessageBox b(QMessageBox::NoIcon, title, text, QMessageBox::NoButton, parent);
     b.setTextFormat(Qt::PlainText);
     auto* ok = b.addButton(yes, QMessageBox::AcceptRole);
-    b.setDefaultButton(b.addButton("Abbrechen", QMessageBox::RejectRole));
+    b.setDefaultButton(b.addButton(tx("Abbrechen"), QMessageBox::RejectRole));
     b.exec();
     return b.clickedButton() == ok;
 }

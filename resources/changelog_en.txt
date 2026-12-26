@@ -1,0 +1,42 @@
+# 1.9.0
+- Game reports on the left: All saved rounds now have their own list. You see the ten newest at a glance.
+- Light theme: Switch between dark and light in the settings.
+- German and English: TITAN BOOST now speaks two languages. Switch in the settings.
+
+# 1.8.0
+- FPS overlay: Shows FPS, CPU, GPU and temperature right on top of the game. Turn it on in the FPS Monitor.
+- Game report: After every round you see FPS, stutters and temperature compared with the last round.
+- Temperature warning: Tells you when your graphics card gets too hot. You set the limit yourself.
+
+# 1.7.1
+- Version visible: The top of the app now shows which version you have.
+
+# 1.7.0
+- Stronger boost: Detects demanding background programs by itself and lowers their priority while you play. Voice chat and recording are left alone.
+- FPS check: Finds real bottlenecks such as slow RAM, a wrong monitor refresh rate, background recording or an FPS limit in the game.
+- Measure boost effect: Compares your game without and with boost and honestly shows how many FPS it brings.
+
+# 1.6.0
+- What's new: After every update this window shows all new features. You can also find it in the settings.
+
+# 1.5.0
+- Boost button: As soon as a game is detected, you start the boost with one click.
+- Automatic boost: If you like, the boost starts by itself for every game and is undone afterwards.
+- Sensible defaults: If nothing is set up yet, the boost picks high performance and a slightly raised game priority.
+
+# 1.4.0
+- New update: TITAN BOOST reports new versions and installs them once you agree.
+
+# 1.3.0
+- Storage: Shows as a folder tree what fills up your drives, including the largest files and file types.
+- Clean up: Files and folders can be moved or put in the Recycle Bin. Windows and programs are locked.
+
+# 1.2.0
+- Epic Games: The Gaming Booster now also finds Epic games such as Rocket League.
+- Game search: Find games in the list by name or source.
+
+# 1.1.0
+- Cleaner for all drives: Finds unneeded files on all SSDs and HDDs. You see an overview before anything is deleted.
+
+# 1.0.0
+- First version: PC Boost, Gaming Booster, FPS Monitor, live values, cleaner, startup, network test, benchmark and restore.

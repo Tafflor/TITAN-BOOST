@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/ui/Page.h"
 #include "titan/core/Async.h"
 #include "titan/monitoring/SystemInfo.h"
@@ -38,12 +39,12 @@ Page::Page(Application& a, const QString& title, const QString& sub, QWidget* pa
 bool Page::report(const Result& r) {
     if (r) return true;
     if (r.code == Result::Code::AccessDenied && !win::isElevated()) {
-        if (confirm(this, "Administratorrechte nötig", "Diese Änderung betrifft alle Benutzer des PCs. Windows erlaubt sie nur mit Administratorrechten.\n\nTITAN BOOST jetzt als Administrator neu starten?", "Neu starten")
+        if (confirm(this, tx("Administratorrechte nötig"), tx("Diese Änderung betrifft alle Benutzer des PCs. Windows erlaubt sie nur mit Administratorrechten.\n\nTITAN BOOST jetzt als Administrator neu starten?"), tx("Neu starten"))
             && win::relaunchElevated())
             QCoreApplication::quit();
         return false;
     }
-    notify(this, "Nicht geändert", r.message);
+    notify(this, tx("Nicht geändert"), r.message);
     return false;
 }
 
@@ -52,15 +53,15 @@ ProcessTable::ProcessTable(Sort s, QWidget* parent) : QWidget(parent), m_sort(s)
     v->setContentsMargins(0, 0, 0, 0);
     v->setSpacing(10);
     auto* top = new QHBoxLayout;
-    m_hideSystem = new QCheckBox("Nur eigene Programme zeigen");
+    m_hideSystem = new QCheckBox(tx("Nur eigene Programme zeigen"));
     m_hideSystem->setChecked(true);
-    m_close = button("Programm schließen …");
+    m_close = button(tx("Programm schließen …"));
     m_close->setEnabled(false);
     top->addWidget(m_hideSystem);
     top->addStretch();
     top->addWidget(m_close);
     v->addLayout(top);
-    m_table = new Table({"Programm", "Hersteller", "CPU", "RAM", "Schutz"}, 0);
+    m_table = new Table({tx("Programm"), tx("Hersteller"), "CPU", "RAM", tx("Schutz")}, 0);
     v->addWidget(m_table);
     m_timer.setInterval(2000);
     connect(&m_timer, &QTimer::timeout, this, &ProcessTable::refresh);
@@ -94,9 +95,9 @@ void ProcessTable::refresh() {
             const auto& p = m_shown[i];
             m_table->set(i, 0, p.description.isEmpty() ? p.name : p.description + "  (" + p.name + ")")->setToolTip(QString("%1\nPID %2").arg(p.path).arg(p.pid));
             m_table->set(i, 1, p.company.isEmpty() ? "–" : p.company);
-            m_table->set(i, 2, m_samples > 1 ? QLocale(QLocale::German).toString(p.cpuPercent, 'f', 1) + " %" : "…", {}, true);
+            m_table->set(i, 2, m_samples > 1 ? numberLocale().toString(p.cpuPercent, 'f', 1) + " %" : "…", {}, true);
             m_table->set(i, 3, formatBytes(double(p.workingSet)), {}, true);
-            m_table->set(i, 4, p.isProtected ? p.protectReason : "–");
+            m_table->set(i, 4, p.isProtected ? tx(p.protectReason) : "–");
             if (p.pid == selected) row = i;
         }
         m_table->clearSelection();
@@ -111,8 +112,8 @@ void ProcessTable::closeSelected() {
     if (r < 0 || r >= m_shown.size()) return;
     const auto p = m_shown[r];
     const QString name = p.description.isEmpty() ? p.name : p.description;
-    if (!confirm(this, "Programm schließen", QString("„%1“ schließen?\n\nDas Programm wird normal geschlossen und kann nach ungespeicherten Änderungen fragen. Du musst es bei Bedarf selbst neu starten.").arg(name), "Schließen")) return;
-    if (const auto res = win::requestClose(p.pid, p.created); !res) notify(this, "Nicht geschlossen", res.message);
+    if (!confirm(this, tx("Programm schließen"), QString(tx("„%1“ schließen?\n\nDas Programm wird normal geschlossen und kann nach ungespeicherten Änderungen fragen. Du musst es bei Bedarf selbst neu starten.")).arg(name), tx("Schließen"))) return;
+    if (const auto res = win::requestClose(p.pid, p.created); !res) notify(this, tx("Nicht geschlossen"), res.message);
     refresh();
 }
 } // namespace titan::ui

@@ -14,4 +14,4 @@ if not exist keys\update.key echo Ohne keys\update.key wird kein Update signiert
 if exist build\update rmdir /s /q build\update
 set "PATH=%QT_DIR%\bin;%PATH%"
 for /f "delims=" %%v in ('powershell -NoProfile -Command "(Get-Item dist\TitanBoost.exe).VersionInfo.ProductVersion"') do set "VER=%%v"
-build\release\bin\titan_release.exe sign keys\update.key "build\installer\TitanBoost-%VER%-Setup.exe" %VER% resources\changelog.txt build\update || exit /b 1
+build\release\bin\titan_release.exe sign keys\update.key "build\installer\TitanBoost-%VER%-Setup.exe" %VER% resources\changelog.txt resources\changelog_en.txt build\update || exit /b 1

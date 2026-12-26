@@ -16,6 +16,9 @@ public:
     QStringList pageIds() const { return m_ids; }
     void showAndRaise();
     static unsigned activateMessage();
+    /// Ende von exec(), nach dem das Fenster in neuer Sprache oder neuem Design wieder aufgebaut wird.
+    static constexpr int kRestyle = 1000;
+    QString currentPage() const { return m_current; }
 protected:
     void closeEvent(QCloseEvent*) override;
     void showEvent(QShowEvent*) override;
@@ -27,6 +30,7 @@ private:
     void tell(const QString& title, const QString& text, std::function<void()> click);
     void startGameBoost();
     void refreshGame();
+    void refreshUpdate();
     void onSample(const SystemSnapshot& s, const std::vector<float>& frames);
     Application& m_app;
     QWidget* m_sidebar;

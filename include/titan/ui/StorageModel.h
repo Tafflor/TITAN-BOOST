@@ -1,4 +1,5 @@
 #pragma once
+#include "titan/core/Language.h"
 #include "titan/monitoring/SystemInfo.h"
 #include "titan/optimization/StorageTree.h"
 #include "titan/ui/Theme.h"
@@ -10,8 +11,8 @@
 #include <QPixmap>
 
 namespace titan::ui {
-inline QString count(quint64 n) { return QLocale(QLocale::German).toString(n); }
-inline QString fileCount(quint64 n) { return count(n) + (n == 1 ? " Datei" : " Dateien"); }
+inline QString count(quint64 n) { return numberLocale().toString(n); }
+inline QString fileCount(quint64 n) { return count(n) + (n == 1 ? tx(" Datei") : tx(" Dateien")); }
 inline QPixmap glyphPixmap(char16_t g, const QColor& c) {
     const qreal dpr = qApp->devicePixelRatio();
     QPixmap p(QSize(18, 18) * dpr);
@@ -62,8 +63,8 @@ public:
     }
     int columnCount(const QModelIndex& = {}) const override { return Columns; }
     QVariant headerData(int s, Qt::Orientation o, int role) const override {
-        static const char* h[] = {"Name", "Größe", "Anteil", "Dateien", "Geändert"};
-        if (o == Qt::Horizontal && role == Qt::DisplayRole) return QString(h[s]);
+        const QString h[] = {"Name", tx("Größe"), tx("Anteil"), tx("Dateien"), tx("Geändert")};
+        if (o == Qt::Horizontal && role == Qt::DisplayRole) return h[s];
         if (o == Qt::Horizontal && role == Qt::TextAlignmentRole) return int((s == Size || s == Files ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter);
         return {};
     }
@@ -72,16 +73,15 @@ public:
         const auto& n = m_t->node(id(i));
         if (role == Qt::DisplayRole) switch (i.column()) {
             case Name:
-                if (n.flags & StorageTree::Small) return QString("%1 unter 100 KB").arg(fileCount(n.files));
-                return m_t->name(id(i)) + (n.flags & StorageTree::Denied ? "  (kein Zugriff)" : "");
+                if (n.flags & StorageTree::Small) return QString(tx("%1 unter 100 KB")).arg(fileCount(n.files));
+                return m_t->name(id(i)) + (n.flags & StorageTree::Denied ? tx("  (kein Zugriff)") : "");
             case Size: return formatBytes(double(n.size));
             case Files: return count(n.files);
-            case Date: return n.modified ? QLocale(QLocale::German).toString(QDateTime::fromSecsSinceEpoch(n.modified).date(), "dd.MM.yyyy") : QString();
+            case Date: return n.modified ? numberLocale().toString(QDateTime::fromSecsSinceEpoch(n.modified).date(), tx("dd.MM.yyyy")) : QString();
         }
         if (role == ShareRole) { const auto whole = m_t->node(id(i) ? n.parent : 0).size; return whole ? double(n.size) / double(whole) : 0.0; }
         if (role == Qt::DecorationRole && i.column() == Name) {
-            static const QPixmap folder = folderPixmap(), file = glyphPixmap(0xE7C3, color::muted), more = glyphPixmap(0xE712, color::muted), lock = glyphPixmap(0xE72E, color::muted);
-            return n.flags & StorageTree::Denied ? lock : n.flags & StorageTree::Directory ? folder : n.flags & StorageTree::Small ? more : file;
+            return n.flags & StorageTree::Denied ? m_lock : n.flags & StorageTree::Directory ? m_folder : n.flags & StorageTree::Small ? m_more : m_file;
         }
         if (role == Qt::TextAlignmentRole) return int((i.column() == Size || i.column() == Files ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter);
         if (role == Qt::ForegroundRole && (n.flags & (StorageTree::Small | StorageTree::Denied))) return color::muted;
@@ -110,5 +110,6 @@ public:
 private:
     QModelIndex of(quint32 node, int c = 0) const { return createIndex(node ? int(m_t->row(node)) : 0, c, quintptr(node)); }
     std::shared_ptr<StorageTree> m_t;
+    const QPixmap m_folder = folderPixmap(), m_file = glyphPixmap(0xE7C3, color::muted), m_more = glyphPixmap(0xE712, color::muted), m_lock = glyphPixmap(0xE72E, color::muted);
 };
 } // namespace titan::ui

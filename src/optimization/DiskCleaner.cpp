@@ -1,3 +1,4 @@
+#include "titan/core/Language.h"
 #include "titan/optimization/DiskCleaner.h"
 #include "titan/core/Logger.h"
 #include "titan/monitoring/SystemInfo.h"
@@ -39,7 +40,7 @@ void walk(const QString& dir, quint64 before, CleanCategory& c, const std::atomi
     const QString pattern = extended(dir) + "\\*";
     const HANDLE h = FindFirstFileExW(win::w(pattern), FindExInfoBasic, &fd, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
     if (h == INVALID_HANDLE_VALUE) {
-        if (GetLastError() == ERROR_ACCESS_DENIED) c.note = "Teile des Ordners sind nur mit Administratorrechten lesbar.";
+        if (GetLastError() == ERROR_ACCESS_DENIED) c.note = tx("Teile des Ordners sind nur mit Administratorrechten lesbar.");
         return;
     }
     do {
@@ -120,12 +121,12 @@ QList<CleanCategory> DiskCleaner::splitByDrive(const QList<CleanCategory>& cats)
 QList<CleanCategory> DiskCleaner::defaultCategories() {
     const QString local = win::expandEnv("%LOCALAPPDATA%"), roaming = win::expandEnv("%APPDATA%");
     QList<CleanCategory> c;
-    c << CleanCategory{"usertemp", "Benutzer-Temp-Ordner", "Temporäre Dateien deiner Programme, älter als 24 Stunden", {QDir::tempPath()}};
-    c << CleanCategory{"wintemp", "Windows-Temp-Ordner", "Temporäre Dateien von Windows und Installationen, älter als 24 Stunden", {win::windowsDir() + "/Temp"}};
-    c << CleanCategory{"crash", "Absturzberichte", "Speicherabbilder und Fehlerberichte abgestürzter Programme, älter als 7 Tage",
+    c << CleanCategory{"usertemp", tx("Benutzer-Temp-Ordner"), tx("Temporäre Dateien deiner Programme, älter als 24 Stunden"), {QDir::tempPath()}};
+    c << CleanCategory{"wintemp", tx("Windows-Temp-Ordner"), tx("Temporäre Dateien von Windows und Installationen, älter als 24 Stunden"), {win::windowsDir() + "/Temp"}};
+    c << CleanCategory{"crash", tx("Absturzberichte"), tx("Speicherabbilder und Fehlerberichte abgestürzter Programme, älter als 7 Tage"),
                        {local + "/CrashDumps", local + "/Microsoft/Windows/WER/ReportArchive", local + "/Microsoft/Windows/WER/ReportQueue"}, 24 * 7};
     const auto chromium = [&](const QString& id, const QString& name, const QString& base, const QString& exe) {
-        CleanCategory b{id, name + "-Cache", "Zwischengespeicherte Webinhalte. Passwörter, Verlauf und Cookies bleiben erhalten", {}, 0, false};
+        CleanCategory b{id, name + tx("-Cache"), tx("Zwischengespeicherte Webinhalte. Passwörter, Verlauf und Cookies bleiben erhalten"), {}, 0, false};
         b.blockedBy = {exe};
         for (const auto& prof : QDir(base).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
             if (prof == "Default" || prof.startsWith("Profile "))
@@ -136,25 +137,25 @@ QList<CleanCategory> DiskCleaner::defaultCategories() {
     chromium("chrome", "Google Chrome", local + "/Google/Chrome/User Data", "chrome.exe");
     chromium("edge", "Microsoft Edge", local + "/Microsoft/Edge/User Data", "msedge.exe");
     chromium("brave", "Brave", local + "/BraveSoftware/Brave-Browser/User Data", "brave.exe");
-    CleanCategory ff{"firefox", "Mozilla Firefox-Cache", "Zwischengespeicherte Webinhalte. Passwörter, Verlauf und Cookies bleiben erhalten", {}, 0, false};
+    CleanCategory ff{"firefox", tx("Mozilla Firefox-Cache"), tx("Zwischengespeicherte Webinhalte. Passwörter, Verlauf und Cookies bleiben erhalten"), {}, 0, false};
     ff.blockedBy = {"firefox.exe"};
     for (const auto& prof : QDir(local + "/Mozilla/Firefox/Profiles").entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
         if (QDir(prof.filePath() + "/cache2").exists()) ff.roots << prof.filePath() + "/cache2";
     if (!ff.roots.isEmpty()) c << ff;
     for (const auto& [id, name, dir, exe] : {std::tuple{"discord", "Discord", "discord", "discord.exe"}, std::tuple{"slack", "Slack", "Slack", "slack.exe"}}) {
-        CleanCategory a{id, QString(name) + "-Cache", "Zwischengespeicherte Medien und Skripte der App", {}, 0, false};
+        CleanCategory a{id, QString(name) + tx("-Cache"), tx("Zwischengespeicherte Medien und Skripte der App"), {}, 0, false};
         a.blockedBy = {exe};
         for (const char* sub : {"Cache/Cache_Data", "Code Cache", "GPUCache"})
             if (QDir(roaming + "/" + dir + "/" + sub).exists()) a.roots << roaming + "/" + dir + "/" + sub;
         if (!a.roots.isEmpty()) c << a;
     }
-    const QString rebuild = "Spiele bauen ihn neu auf. Direkt danach können sie länger laden oder kurz ruckeln";
-    CleanCategory shader{"shader", "Shader-Cache der Grafikkarte", rebuild, {}, 24, false};
+    const QString rebuild = tx("Spiele bauen ihn neu auf. Direkt danach können sie länger laden oder kurz ruckeln");
+    CleanCategory shader{"shader", tx("Shader-Cache der Grafikkarte"), rebuild, {}, 24, false};
     for (const QString& p : {local + "/NVIDIA/DXCache", local + "/NVIDIA/GLCache", local + "Low/NVIDIA/PerDriverVersion/DXCache",
                              local + "/AMD/DxCache", local + "/AMD/DxcCache", local + "/AMD/VkCache", local + "/D3DSCache"})
         if (QDir(p).exists()) shader.roots << p;
     if (!shader.roots.isEmpty()) c << shader;
-    CleanCategory steam{"steamshader", "Steam-Shader-Cache", rebuild, {}, 24, false};
+    CleanCategory steam{"steamshader", tx("Steam-Shader-Cache"), rebuild, {}, 24, false};
     steam.blockedBy = {"steam.exe"};
     for (const auto& lib : GameLibrary::steamLibraries())
         if (QDir(lib + "/steamapps/shadercache").exists()) steam.roots << lib + "/steamapps/shadercache";
@@ -163,7 +164,7 @@ QList<CleanCategory> DiskCleaner::defaultCategories() {
     c = splitByDrive(c);
     for (const auto& v : readVolumes()) {
         if (v.root.size() != 3) continue;   // nur Laufwerksbuchstaben
-        CleanCategory bin{"recycle", "Papierkorb", "Bereits gelöschte Dateien dieses Laufwerks. Danach sind sie nicht wiederherstellbar", {}, 0, false, true};
+        CleanCategory bin{"recycle", tx("Papierkorb"), tx("Bereits gelöschte Dateien dieses Laufwerks. Danach sind sie nicht wiederherstellbar"), {}, 0, false, true};
         bin.drive = v.root.left(2).toUpper();
         c << bin;
     }
@@ -183,11 +184,11 @@ QList<CleanCategory> DiskCleaner::scan(QList<CleanCategory> cats, const std::ato
             continue;
         }
         for (const auto& r : c.roots) {
-            if (!isSafeRoot(r)) { c.note = "Ungewöhnlicher Ordner, wird aus Sicherheitsgründen ausgelassen."; continue; }
+            if (!isSafeRoot(r)) { c.note = tx("Ungewöhnlicher Ordner, wird aus Sicherheitsgründen ausgelassen."); continue; }
             walk(normal(r), cutoff(c.minAgeHours), c, cancel);
         }
         c.blocked = isBlocked(c, running);
-        if (c.blocked) c.note = "Bitte zuerst das Programm schließen, dann neu analysieren.";
+        if (c.blocked) c.note = tx("Bitte zuerst das Programm schließen, dann neu analysieren.");
     }
     return cats;
 }
