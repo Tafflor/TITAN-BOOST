@@ -7,6 +7,7 @@
 #include "titan/core/Updater.h"
 #include "titan/monitoring/FpsMonitor.h"
 #include "titan/monitoring/MonitorService.h"
+#include "titan/optimization/FpsAdvisor.h"
 #include "titan/optimization/GameLibrary.h"
 #include "titan/optimization/GamingOptimizer.h"
 #include "titan/optimization/OptimizationEngine.h"
@@ -45,6 +46,7 @@ public:
     SessionRecorder recorder;
     BenchmarkEngine benchmark;
     Updater updater;
+    BoostMeter meter;
     BackupManager::Summary recovered;
 
 signals:

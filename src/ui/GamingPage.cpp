@@ -66,7 +66,7 @@ public:
         h->addWidget(m_boost = button("Boost starten", "primary"));
         status->body->addLayout(h);
         content->addWidget(status);
-        connect(m_boost, &QPushButton::clicked, this, [this] { if (app.gaming.boosted()) app.gaming.endBoost(); else emit navigate("gameboost!"); });
+        connect(m_boost, &QPushButton::clicked, this, [this] { app.meter.cancel(); if (app.gaming.boosted()) app.gaming.endBoost(); else emit navigate("gameboost!"); });
 
         auto* opt = new Card("Optimierungen während des Spielens");
         auto* automatic = m_auto = new Toggle("Automatisch starten");
@@ -76,7 +76,7 @@ public:
             if (on && !app.gaming.configured()) app.gaming.useRecommended();   // sonst haette der Boost keine Wirkung
             refresh();
         });
-        opt->body->addWidget(option("Automatisch starten", "Aktiviert den Boost, sobald ein Spiel aus der Liste läuft. Ist unten nichts gewählt, werden Höchstleistung und Spielpriorität eingeschaltet", automatic));
+        opt->body->addWidget(option("Automatisch starten", "Aktiviert den Boost, sobald ein Spiel aus der Liste läuft. Ist unten nichts gewählt, werden die empfohlenen Optimierungen eingeschaltet", automatic));
         m_plan = new QComboBox;
         m_plan->setMinimumWidth(230);
         opt->body->addWidget(option("Energieprofil", "Gilt nur, solange das Spiel läuft. Im Akkubetrieb bleibt das Profil unverändert", m_plan));
@@ -84,6 +84,9 @@ public:
         auto* prio = m_prio = new Toggle("Spielpriorität leicht erhöhen");
         connect(prio, &Toggle::toggled, this, [this](bool on) { app.settings.setRaiseGamePriority(on); });
         opt->body->addWidget(option("Spielpriorität leicht erhöhen", "Setzt die Windows-Priorität auf „Höher als normal“. Entfällt automatisch, sobald ein Anti-Cheat läuft", prio));
+        m_busy = new Toggle("Hintergrundlast selbst erkennen");
+        connect(m_busy, &Toggle::toggled, this, [this](bool on) { app.settings.setAutoBackground(on); });
+        opt->body->addWidget(option("Hintergrundlast selbst erkennen", "Stellt Programme zurück, die beim Boost-Start mehr als 1 % CPU brauchen. Sprachchat und Aufnahme bleiben unberührt", m_busy));
         m_bg = button("Auswählen …");
         opt->body->addWidget(option("Hintergrundprogramme zurückstellen", "Gewählte Programme laufen mit niedrigerer Priorität weiter", m_bg));
         connect(m_bg, &QPushButton::clicked, this, [this] {
@@ -91,6 +94,24 @@ public:
             if (d.exec() == QDialog::Accepted) { app.settings.setBackgroundPrograms(d.chosen()); refresh(); }
         });
         content->addWidget(opt);
+
+        auto* check = new Card("FPS-Check");
+        check->body->addWidget(label("Zeigt, was dich wirklich FPS kostet, und misst, was der Boost in deinem Spiel bringt.", "muted", true));
+        m_items = new QVBoxLayout;
+        m_items->setSpacing(10);
+        check->body->addLayout(m_items);
+        auto* mrow = new QHBoxLayout;
+        mrow->addWidget(m_measure = button("Boost-Wirkung messen"));
+        mrow->addWidget(m_effect = label("", "muted", true), 1);
+        mrow->setSpacing(14);
+        check->body->addLayout(mrow);
+        connect(m_measure, &QPushButton::clicked, this, [this] {
+            if (app.meter.state() == BoostMeter::Running) { app.meter.cancel(); return; }
+            if (!app.gaming.configured()) { notify(this, "Boost-Wirkung messen", "Wähle oben zuerst mindestens eine Optimierung aus."); return; }
+            app.meter.start();
+        });
+        connect(&app.meter, &BoostMeter::changed, this, [this] { refresh(); });
+        content->addWidget(check);
 
         auto* lib = new Card("Spiele");
         auto* add = button("Spiel hinzufügen …");
@@ -140,8 +161,24 @@ public:
         connect(&app.gaming, &GamingOptimizer::boostChanged, this, [this] { refresh(); });
         fillGames();
     }
+    void onSample(const SystemSnapshot& s, const std::vector<float>& frames) override {
+        // Nur im Vordergrund werten: Viele Spiele drosseln sich im Hintergrund.
+        if (!app.gaming.gameRunning() || win::foregroundPid() != app.gaming.currentPid() || frames.empty()) return;
+        const auto* g = s.mainGpu();
+        const auto f = computeFrameStats(frames);
+        m_live.push_back({f.avgFps, g ? g->load : std::nullopt, s.cpu.load});
+        if (m_live.size() < 10) return;
+        double fps = 0, gpu = 0, cpu = 0;
+        int ng = 0, nc = 0;
+        for (const auto& x : m_live) { fps += x.fps; if (x.gpu) { gpu += *x.gpu; ++ng; } if (x.cpu) { cpu += *x.cpu; ++nc; } }
+        const auto n = double(m_live.size());
+        m_live.clear();
+        m_game = fpsadvice::fromGame(fps / n, ng ? std::optional(gpu / ng) : std::nullopt, nc ? std::optional(cpu / nc) : std::nullopt, m_hw.hz);
+        showItems();
+    }
     void activated() override {
         refresh();
+        runAsync(this, [] { return fpsadvice::readHardware(); }, [this](const fpsadvice::Hardware& h) { m_hw = h; showItems(); });
         runAsync(this, [] { return win::powerPlans(); }, [this](const QList<win::PowerPlan>& plans) {
             const QSignalBlocker b(m_plan);
             m_plan->clear();
@@ -151,6 +188,28 @@ public:
         });
     }
 private:
+    void showItems() {
+        while (auto* i = m_items->takeAt(0)) { delete i->widget(); delete i; }
+        auto items = fpsadvice::fromHardware(m_hw);
+        items.prepend(m_game ? *m_game : fpsadvice::Item{"Spiel noch nicht geprüft", "Spiele mindestens 10 Sekunden mit geöffnetem TITAN BOOST im Hintergrund, dann steht hier, was dein Spiel begrenzt.", false, {}});
+        std::stable_sort(items.begin(), items.end(), [](const auto& a, const auto& b) { return a.brake > b.brake; });
+        for (const auto& i : items) {
+            auto* w = new QWidget;
+            auto* h = new QHBoxLayout(w);
+            h->setContentsMargins(0, 0, 0, 0);
+            auto* v = new QVBoxLayout;
+            v->setSpacing(2);
+            v->addWidget(label((i.brake ? "⚠  " : i.detail.isEmpty() ? "✓  " : "•  ") + i.title, i.brake ? nullptr : "muted", true));
+            if (!i.detail.isEmpty()) v->addWidget(label(i.detail, "muted", true));
+            h->addLayout(v, 1);
+            if (!i.link.isEmpty()) {
+                auto* b = button("Einstellung öffnen");
+                connect(b, &QPushButton::clicked, this, [url = i.link] { QDesktopServices::openUrl(QUrl(url)); });
+                h->addWidget(b);
+            }
+            m_items->addWidget(w);
+        }
+    }
     void refresh() {
         const auto& g = app.gaming;
         m_title->setText(g.gameRunning() ? g.currentGame().name : "Kein Spiel aktiv");
@@ -163,6 +222,12 @@ private:
         m_boost->setEnabled(g.gameRunning());
         m_auto->setSilently(app.settings.autoGameBoost());
         m_prio->setSilently(app.settings.raiseGamePriority());
+        m_busy->setSilently(app.settings.autoBackground());
+        const bool measuring = app.meter.state() == BoostMeter::Running, fpsOk = app.fps.status() == FpsMonitor::Status::Running;
+        m_measure->setText(measuring ? "Messung abbrechen" : "Boost-Wirkung messen");
+        m_measure->setEnabled(measuring || (g.gameRunning() && fpsOk));
+        m_effect->setText(app.meter.state() != BoostMeter::Idle ? app.meter.text() : !fpsOk ? app.fps.statusText()
+                          : "Dauert etwa 50 Sekunden und vergleicht zweimal ohne und mit Boost. Bleib dabei in der gleichen Spielszene.");
         if (m_plan->count()) m_plan->setCurrentIndex(std::max(0, m_plan->findData(app.settings.gamingPowerPlan())));
         const auto n = app.settings.backgroundPrograms().size();
         m_bg->setText(n ? QString("%1 ausgewählt …").arg(n) : "Auswählen …");
@@ -210,7 +275,14 @@ private:
     QLineEdit* m_search;
     QPushButton *m_boost, *m_bg, *m_remove;
     QComboBox* m_plan;
-    Toggle *m_auto, *m_prio;
+    Toggle *m_auto, *m_prio, *m_busy;
+    struct Live { double fps; std::optional<double> gpu, cpu; };
+    std::vector<Live> m_live;
+    std::optional<fpsadvice::Item> m_game;
+    fpsadvice::Hardware m_hw;
+    QVBoxLayout* m_items;
+    QPushButton* m_measure;
+    QLabel* m_effect;
     Table* m_table;
 };
 } // namespace

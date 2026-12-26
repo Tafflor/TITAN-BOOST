@@ -66,6 +66,7 @@ int main(int argc, char** argv) {
             if (go) go->click();
             printf("Nach Abbrechen: Boost %d, Auto %d, gewaehlt %d\n", app.gaming.boosted(), app.settings.autoGameBoost(), app.gaming.configured());
             app.settings.setRaiseGamePriority(true);
+            app.settings.setAutoBackground(false);
             QTimer::singleShot(600, [&] { if (auto* d = QApplication::activeModalWidget()) for (auto* b : d->findChildren<QPushButton*>()) if (b->text() == "Immer automatisch") { b->click(); break; } });
             if (go) go->click();
             waitFor(5000, [&] { return app.gaming.boosted(); });
@@ -116,7 +117,7 @@ int main(int argc, char** argv) {
             for (auto* b : page->findChildren<QPushButton*>()) if (arg.contains(':') && b->text().startsWith(arg.section(':', 1))) go = b;
             if (go) { QElapsedTimer t; t.start(); go->click(); waitFor(55000, [&] { return go->isEnabled(); }); printf("Messung %lld ms\n", t.elapsed()); }
         }
-        else wait(id == "cpu" ? 5500 : 1500);
+        else wait(id == "cpu" ? 5500 : id == "gaming" ? 3000 : 1500);
         if (id != "storage" && arg.contains(':')) if (auto* e = page->findChild<QLineEdit*>()) { e->setText(arg.section(':', 1)); wait(300); }
         w.grab().save(args[1] + "/" + id + ".png");
         if (id == "storage") for (const char* tab : {"Größte Dateien", "Dateitypen"}) { click(tab); wait(300); w.grab().save(args[1] + "/storage_" + QString(tab).left(3) + ".png"); }

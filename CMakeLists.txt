@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(TitanBoost VERSION 1.6.0 LANGUAGES CXX)
+project(TitanBoost VERSION 1.7.0 LANGUAGES CXX)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "TITAN BOOST wird mit MSVC fuer Windows x64 gebaut.")

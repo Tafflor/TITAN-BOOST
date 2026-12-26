@@ -21,7 +21,8 @@ QString Application::defaultDataDir() {
 Application::Application(const QString& dir, const QString& updateUrl)
     : dataDir(dir), db(dir + "/titanboost.db"), settings(dir + "/settings.ini"), backup(db), library(db),
       gaming(backup, settings, library), startup(backup), engine(backup), recorder(db), benchmark(db),
-      updater(updateUrl, Updater::defaultKey(), TITAN_VERSION, dir + "/updates") {}
+      updater(updateUrl, Updater::defaultKey(), TITAN_VERSION, dir + "/updates"),
+      meter([this](bool on) { on ? gaming.boostNow() : gaming.endBoost(); }, [this] { return gaming.boosted(); }) {}
 
 Application::~Application() {
     monitor.stop();
@@ -53,7 +54,10 @@ void Application::start() {
             emit recordingChanged();
         }
     });
-    connect(&gaming, &GamingOptimizer::gameEnded, this, [this] { if (m_autoRecording) stopRecording(); });
+    connect(&gaming, &GamingOptimizer::gameEnded, this, [this] {
+        meter.cancel("Das Spiel wurde beendet, bevor die Messung fertig war.");
+        if (m_autoRecording) stopRecording();
+    });
     connect(&gaming, &GamingOptimizer::boostChanged, this, [this] { if (gaming.boosted() && recorder.active()) recorder.markBoosted(); });
     fps.start();
     monitor.start(settings.updateIntervalMs());
@@ -67,6 +71,7 @@ void Application::onSnapshot(const SystemSnapshot& s) {
     else if (!recorder.active())
         if (const quint32 pid = win::foregroundPid(); pid && pid != GetCurrentProcessId()) fps.setTarget(pid);
     const auto frames = fps.takeFrames();
+    meter.add(frames, gaming.gameRunning() && win::foregroundPid() == gaming.currentPid());
     recorder.add(s, frames);
     emit sample(s, frames);
 }

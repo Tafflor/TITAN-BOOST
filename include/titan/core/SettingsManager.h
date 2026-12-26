@@ -19,6 +19,8 @@ public:
     /// Wurde schon gefragt, ob der Boost kuenftig automatisch starten soll?
     bool autoBoostAsked() const;                void setAutoBoostAsked(bool on);
     bool raiseGamePriority() const;             void setRaiseGamePriority(bool on);
+    /// Rechenintensive Hintergrundprogramme beim Boost selbst erkennen. Ohne Angabe wie raiseGamePriority.
+    bool autoBackground() const;                void setAutoBackground(bool on);
     QString gamingPowerPlan() const;            void setGamingPowerPlan(const QString& guid);
     /// Kleingeschriebene EXE-Namen, deren Prioritaet waehrend des Spielens gesenkt wird.
     QStringList backgroundPrograms() const;     void setBackgroundPrograms(const QStringList& names);

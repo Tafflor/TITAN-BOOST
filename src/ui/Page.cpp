@@ -4,11 +4,22 @@
 #include "titan/platform/WinUtil.h"
 
 namespace titan::ui {
+namespace {
+/// Umbrechende Texte melden als Mindesthoehe die fuer eine sehr schmale Spalte. Die Seite waere damit viel zu lang.
+/// QScrollArea fragt danach selbst heightForWidth fuer die echte Breite ab.
+class PageBody : public QWidget {
+public:
+    QSize minimumSizeHint() const override {
+        const QSize s = QWidget::minimumSizeHint();
+        return layout() && layout()->hasHeightForWidth() ? QSize(s.width(), 0) : s;
+    }
+};
+}
 Page::Page(Application& a, const QString& title, const QString& sub, QWidget* parent) : QScrollArea(parent), app(a) {
     setWidgetResizable(true);
     setFrameShape(NoFrame);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    auto* w = new QWidget;
+    auto* w = new PageBody;
     w->setObjectName("page");
     content = new QVBoxLayout(w);
     content->setContentsMargins(28, 24, 28, 28);

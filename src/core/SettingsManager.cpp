@@ -25,6 +25,8 @@ bool SettingsManager::autoBoostAsked() const { return get("gaming/asked", false)
 void SettingsManager::setAutoBoostAsked(bool on) { set("gaming/asked", on); }
 bool SettingsManager::raiseGamePriority() const { return get("gaming/priority", false).toBool(); }
 void SettingsManager::setRaiseGamePriority(bool on) { set("gaming/priority", on); }
+bool SettingsManager::autoBackground() const { return get("gaming/autobg", raiseGamePriority()).toBool(); }
+void SettingsManager::setAutoBackground(bool on) { set("gaming/autobg", on); }
 QString SettingsManager::gamingPowerPlan() const { return get("gaming/powerplan", "").toString(); }
 void SettingsManager::setGamingPowerPlan(const QString& g) { set("gaming/powerplan", g); }
 QStringList SettingsManager::backgroundPrograms() const { return get("gaming/background", QStringList()).toStringList(); }

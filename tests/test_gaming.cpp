@@ -27,6 +27,8 @@ private slots:
         QVERIFY(!app.settings.autoGameBoost() && !app.gaming.configured());   // Werkseinstellung
         app.gaming.useRecommended();
         QVERIFY(app.gaming.configured() && app.settings.raiseGamePriority());
+        QVERIFY(app.settings.autoBackground());
+        app.settings.setAutoBackground(false);
         app.settings.setGamingPowerPlan("");   // der Test laesst das Energieprofil des PCs in Ruhe
         const auto running = win::ProcessSampler().sample();
         bool antiCheat = false;
@@ -70,6 +72,7 @@ private slots:
         QVERIFY2(app.init(&err), qPrintable(err));
         app.settings.setAutoGameBoost(true);
         app.settings.setRaiseGamePriority(true);
+        app.settings.setAutoBackground(false);   // fremde Programme bleiben im Test unberuehrt
         app.settings.setBackgroundPrograms({"titantestbg.exe"});
         // Laeuft ein echtes Spiel, wuerde der Test dessen Prozess anfassen.
         const auto running = win::ProcessSampler().sample();

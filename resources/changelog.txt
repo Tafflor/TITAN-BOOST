@@ -1,3 +1,8 @@
+# 1.7.0
+- Stärkerer Boost: Erkennt rechenintensive Hintergrundprogramme selbst und stellt sie beim Spielen zurück. Sprachchat und Aufnahme bleiben unberührt.
+- FPS-Check: Findet echte Bremsen wie zu langsamen RAM, falsche Monitor-Hz, Hintergrundaufnahme oder ein FPS-Limit im Spiel.
+- Boost-Wirkung messen: Vergleicht dein Spiel ohne und mit Boost und zeigt ehrlich, wie viele FPS er bringt.
+
 # 1.6.0
 - Was ist neu: Nach jedem Update zeigt dieses Fenster alle neuen Funktionen. Du findest es auch in den Einstellungen.
 

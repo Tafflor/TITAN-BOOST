@@ -29,7 +29,7 @@ private:
     QWidget* m_sidebar;
     QLabel *m_brand, *m_quick;
     QPushButton *m_update, *m_gameBoost, *m_admin = nullptr;
-    bool m_messageIsGame = false;   // worauf sich die letzte Windows-Meldung bezieht
+    enum { MessageUpdate, MessageBoost, MessageGaming } m_messageKind = MessageUpdate;   // worauf sich die letzte Windows-Meldung bezieht
     QStackedWidget* m_stack;
     QStringList m_ids;
     QMap<QString, NavButton*> m_nav;

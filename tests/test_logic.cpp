@@ -2,6 +2,8 @@
 #include "titan/benchmark/PerformanceAnalyzer.h"
 #include "titan/core/Changelog.h"
 #include "titan/monitoring/Monitors.h"
+#include "titan/optimization/FpsAdvisor.h"
+#include "titan/optimization/GamingOptimizer.h"
 #include "titan/optimization/GameLibrary.h"
 #include "titan/optimization/NetworkAnalyzer.h"
 #include "titan/optimization/StartupManager.h"
@@ -15,6 +17,59 @@ using namespace titan;
 class TestLogic : public QObject {
     Q_OBJECT
 private slots:
+    void ramSpeedFromPartNumber() {
+        const QList<std::pair<const char*, int>> parts{{"F4-3200C16-16GTZR", 3200}, {"CMK16GX4M2B3200C16", 3200}, {"F5-6000J3038F16G", 6000}, {"CMK32GX5M2B5600C36  ", 5600},
+            {"F4-3600C18D-32GVK", 3600}, {"M378A1K43CB2-CTD", 0}, {"", 0}, {"1234", 0}, {"KF432C16BB/8", 0}};
+        for (const auto& [p, v] : parts) QCOMPARE(fpsadvice::ratedRamSpeed(p).value_or(0), v);
+        const auto brakes = [](const fpsadvice::Hardware& h) { int n = 0; for (const auto& i : fpsadvice::fromHardware(h)) n += i.brake; return n; };
+        QCOMPARE(brakes({{"F4-3200C16-16GTZR", "F4-3200C16-16GTZR"}, 2133, 239, 239, false}), 1);
+        QCOMPARE(brakes({{"F4-3200C16-16GTZR"}, 3200, 239, 240, false}), 0);
+        QCOMPARE(brakes({{"F4-3200C16-16GTZR", "unbekannt"}, 2133, 60, 144, true}), 2);   // unbekannter Riegel: keine Behauptung
+        QCOMPARE(brakes({}), 0);
+    }
+    void gameLimit() {
+        using fpsadvice::fromGame;
+        QVERIFY(fromGame(90, 99, 40, 144)->title.contains("Grafikkarte"));
+        QVERIFY(fromGame(251, 27, 50, 239)->title.contains("250"));
+        QVERIFY(fromGame(143.6, 50, 20, 144)->title.contains("144"));
+        QVERIFY(fromGame(200, 50, 60, 144)->title.contains("Prozessor"));
+        QVERIFY(!fromGame(0, 50, 50, 144) && !fromGame(200, {}, 50, 144));
+    }
+    void busyBackgroundIsCareful() {
+        const auto p = [](quint32 pid, const char* n, double cpu, const char* path = "C:/x/a.exe", bool prot = false, quint32 parent = 0) {
+            win::ProcessInfo i; i.pid = pid; i.name = n; i.cpuPercent = cpu; i.path = path; i.isProtected = prot; i.parentPid = parent; return i; };
+        const auto game = p(1, "spiel.exe", 40, "D:/Spiel/bin/spiel.exe");
+        QList<win::ProcessInfo> all{game, p(2, "chrome.exe", 5), p(3, "Discord.exe", 6), p(4, "vgc.exe", 9, "C:/x", true), p(5, "ruhig.exe", 0.4),
+                                    p(6, "helfer.exe", 7, "D:\\Spiel\\helfer.exe"), p(7, "kind.exe", 7, "C:/k.exe", false, 1), p(8, "updater.exe", 8)};
+        const auto r = busyBackground(all, game, "D:/Spiel");
+        QCOMPARE(r.size(), 2);
+        QCOMPARE(r[0].name, QString("updater.exe"));
+        QCOMPARE(r[1].name, QString("chrome.exe"));
+        for (quint32 i = 20; i < 40; ++i) all << p(i, "viel.exe", 3);
+        QCOMPARE(busyBackground(all, game, "").size(), 8);
+    }
+    void boostMeterIsHonest() {
+        bool boosted = true;
+        BoostMeter m([&](bool on) { boosted = on; }, [&] { return boosted; });
+        const auto run = [&](float off, float on) {
+            m.start();
+            m.add(std::vector<float>(1000, 1.f), false);   // Hintergrund zaehlt nicht
+            if (m.percentDone() != 0) return;
+            for (int i = 0; i < 100000 && m.state() == BoostMeter::Running; ++i) { const float t = boosted ? on : off; m.add(std::vector<float>(size_t(1000 / t), t), true); }
+        };
+        run(5.f, 4.f);
+        QCOMPARE(m.state(), BoostMeter::Done);
+        QVERIFY(m.result().clear && qAbs(m.result().off.avgFps - 200) < 0.5 && qAbs(m.result().on.avgFps - 250) < 0.5);
+        QVERIFY(boosted);   // Ausgangszustand wieder da
+        run(5.f, 4.97f);
+        QVERIFY(!m.result().clear && m.text().contains("Messschwankung"));
+        run(4.f, 5.f);
+        QVERIFY(m.result().clear && m.result().percent < 0 && m.text().contains("bremst"));
+        boosted = false;
+        m.start();
+        m.cancel("x");
+        QVERIFY(m.state() == BoostMeter::Aborted && !boosted && m.text() == "x");
+    }
     void changelogIsComplete() {
         QFile f(QFINDTESTDATA("../resources/changelog.txt"));
         QVERIFY(f.open(QIODevice::ReadOnly));

@@ -1,5 +1,7 @@
 #include "titan/optimization/GamingOptimizer.h"
 #include "titan/core/Async.h"
+#include <QDir>
+#include <QSet>
 #include "titan/platform/ChangeHandlers.h"
 #include "titan/platform/PowerManager.h"
 #include "titan/platform/WinUtil.h"
@@ -14,6 +16,20 @@ GameModeInfo readGameMode() {
 ChangeRequest gameModeRequest(bool on, const QString& session) {
     return {session, "Windows", "registry", RegistryValueHandler::makeTarget("HKCU", kGameBar, "AutoGameModeEnabled"),
             QString("Windows-Spielmodus %1").arg(on ? "eingeschaltet" : "ausgeschaltet"), RegistryValueHandler::dword(on ? 1 : 0), false};
+}
+
+QList<win::ProcessInfo> busyBackground(QList<win::ProcessInfo> all, const win::ProcessInfo& game, const QString& gameDir) {
+    static const QSet<QString> keep{"discord.exe", "discordptb.exe", "discordcanary.exe", "ts3client_win64.exe", "teamspeak.exe", "mumble.exe", "obs64.exe", "obs32.exe",
+        "streamlabs obs.exe", "streamlabs desktop.exe", "medal.exe", "medalencoder.exe", "nvcontainer.exe", "nvidia share.exe", "nvidia overlay.exe", "nvidia broadcast.exe",
+        "nvidia broadcast ui.exe", "radeonsoftware.exe", "voicemeeter.exe", "voicemeeterpro.exe", "voicemeeter8x64.exe", "steelseriessonar.exe", "wavelink.exe", "titanboost.exe"};
+    const QString dir = gameDir.isEmpty() ? QString() : QDir::cleanPath(QDir::fromNativeSeparators(gameDir)).toLower() + "/";
+    all.removeIf([&](const win::ProcessInfo& p) {
+        const QString n = p.name.toLower();
+        return p.isProtected || p.cpuPercent < 1.0 || p.pid == game.pid || p.pid == GetCurrentProcessId() || p.parentPid == game.pid || n == game.name.toLower() || keep.contains(n)
+            || (!dir.isEmpty() && QDir::fromNativeSeparators(p.path).toLower().startsWith(dir));
+    });
+    std::sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.cpuPercent > b.cpuPercent; });
+    return all.mid(0, 8);
 }
 
 GamingOptimizer::GamingOptimizer(BackupManager& b, SettingsManager& s, GameLibrary& l, QObject* parent)
@@ -71,12 +87,13 @@ void GamingOptimizer::onScan(const Found& f) {
 }
 
 bool GamingOptimizer::configured() const {
-    return !m_settings.gamingPowerPlan().isEmpty() || m_settings.raiseGamePriority() || !m_settings.backgroundPrograms().isEmpty();
+    return !m_settings.gamingPowerPlan().isEmpty() || m_settings.raiseGamePriority() || m_settings.autoBackground() || !m_settings.backgroundPrograms().isEmpty();
 }
 void GamingOptimizer::useRecommended() {
     for (const auto& p : win::powerPlans())
         if (!p.guid.compare(win::kHighPerformance, Qt::CaseInsensitive)) m_settings.setGamingPowerPlan(p.guid);
     m_settings.setRaiseGamePriority(true);
+    m_settings.setAutoBackground(true);
     emit boostChanged();
 }
 void GamingOptimizer::enableAutomatic() {
@@ -92,7 +109,7 @@ void GamingOptimizer::boostNow() {
     struct Outcome { QString session; QStringList log; };
     const QString session = BackupManager::newSession();
     runAsync(this, [session, game = m_process, plan = m_settings.gamingPowerPlan(), raise = m_settings.raiseGamePriority(),
-                    names = m_settings.backgroundPrograms(), backup = &m_backup, sampler = m_sampler]() -> Outcome {
+                    names = m_settings.backgroundPrograms(), dir = m_game.directory, busy = m_settings.autoBackground(), backup = &m_backup, sampler = m_sampler]() -> Outcome {
         Outcome o{session, {}};
         const auto apply = [&](const QString& kind, const QString& target, const QString& text, const QJsonObject& value) {
             const auto r = backup->apply({session, "Gaming", kind, target, text, value, true});
@@ -115,6 +132,11 @@ void GamingOptimizer::boostNow() {
             else apply("priority", ProcessPriorityHandler::makeTarget(game.pid, game.created, game.name),
                        "Priorität von " + game.name + " leicht erhöht", ProcessPriorityHandler::level(ProcessPriorityHandler::AboveNormal));
         }
+        if (busy)
+            for (const auto& p : busyBackground(procs, game, dir))
+                if (!names.contains(p.name.toLower()))
+                    apply("priority", ProcessPriorityHandler::makeTarget(p.pid, p.created, p.name),
+                          QString("%1 zurückgestellt (%2 % CPU)").arg(p.name).arg(p.cpuPercent, 0, 'f', 1), ProcessPriorityHandler::level(ProcessPriorityHandler::BelowNormal));
         for (const auto& p : procs)
             if (!p.isProtected && p.pid != game.pid && names.contains(p.name.toLower()))
                 apply("priority", ProcessPriorityHandler::makeTarget(p.pid, p.created, p.name),

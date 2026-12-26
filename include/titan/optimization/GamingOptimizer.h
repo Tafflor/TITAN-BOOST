@@ -7,6 +7,10 @@
 
 namespace titan {
 
+/// Programme, die der Boost von selbst zurueckstellt: ueber 1 % CPU, hoechstens acht.
+/// Ausgenommen sind geschuetzte Prozesse, das Spiel samt Ordner, TITAN BOOST sowie Sprach- und Aufnahmeprogramme.
+QList<win::ProcessInfo> busyBackground(QList<win::ProcessInfo> all, const win::ProcessInfo& game, const QString& gameDir);
+
 struct GameModeInfo { bool enabled = true; };
 GameModeInfo readGameMode();
 /// Aenderungsauftrag fuer den Windows-Spielmodus.
