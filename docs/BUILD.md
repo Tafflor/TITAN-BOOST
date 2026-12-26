@@ -73,7 +73,7 @@ Einmalig: öffentliches GitHub-Projekt anlegen und `Name/Projekt` in `installer/
 
 Für jede neue Version:
 
-1. Version in `CMakeLists.txt` erhöhen und `installer/release-notes.txt` anpassen.
+1. Version in `CMakeLists.txt` erhöhen und die Neuheiten oben in `resources/changelog.txt` eintragen. Das Fenster „Was ist neu“ und der Update-Hinweis zeigen sie an, ohne Eintrag wird nichts signiert.
 2. `scripts\package.cmd` ausführen. Die drei Dateien liegen danach in `build\update`.
 3. Auf GitHub ein Release mit dem Tag `v<Version>` (zum Beispiel `v1.4.0`) anlegen, alle drei Dateien anhängen und veröffentlichen.
 

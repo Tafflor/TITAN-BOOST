@@ -157,7 +157,13 @@ public:
         }
         auto* open = button("Datenordner öffnen");
         connect(open, &QPushButton::clicked, this, [this] { QDesktopServices::openUrl(QUrl::fromLocalFile(app.dataDir)); });
-        i->body->addWidget(open);
+        auto* news = button("Was ist neu?");
+        connect(news, &QPushButton::clicked, this, [this] { emit navigate("news!"); });
+        auto* more = new QHBoxLayout;
+        more->addWidget(news);
+        more->addWidget(open);
+        more->addStretch();
+        i->body->addLayout(more);
         content->addWidget(i);
         content->addStretch();
     }

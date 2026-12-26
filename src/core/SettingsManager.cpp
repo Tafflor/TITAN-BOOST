@@ -13,6 +13,8 @@ int SettingsManager::updateIntervalMs() const { return std::clamp(get("monitor/i
 void SettingsManager::setUpdateIntervalMs(int ms) { set("monitor/interval", ms); }
 bool SettingsManager::minimizeToTray() const { return get("ui/tray", false).toBool(); }
 void SettingsManager::setMinimizeToTray(bool on) { set("ui/tray", on); }
+QString SettingsManager::newsSeen() const { return get("update/news", "").toString(); }
+void SettingsManager::setNewsSeen(const QString& v) { set("update/news", v); }
 bool SettingsManager::checkUpdates() const { return get("update/check", true).toBool(); }
 void SettingsManager::setCheckUpdates(bool on) { set("update/check", on); }
 QString SettingsManager::pingTarget() const { return get("network/target", "1.1.1.1").toString(); }

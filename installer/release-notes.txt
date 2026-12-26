@@ -1,3 +1,0 @@
-• Neuer Boost-Knopf: Sobald ein Spiel erkannt wird, startest du den Boost mit einem Klick
-• Auf Wunsch startet der Boost bei jedem Spiel automatisch und wird danach zurückgesetzt
-• Der Boost wählt passende Optimierungen selbst aus, wenn noch nichts eingestellt ist

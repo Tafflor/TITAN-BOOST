@@ -2,6 +2,7 @@
 // Rendert Seiten mit echten Messwerten. Analysen laufen mit, geaendert oder geloescht wird nichts.
 #include "titan/ui/MainWindow.h"
 #include <QApplication>
+#include <QDialog>
 #include <QElapsedTimer>
 #include <QProcess>
 #include <QLineEdit>
@@ -24,6 +25,7 @@ int main(int argc, char** argv) {
     Application app(data.path(), qEnvironmentVariable("TITAN_UPDATE_TEST"));
     QString err;
     if (!app.init(&err)) return 1;
+    app.settings.setNewsSeen(args.contains("news") ? "1.4.0" : TITAN_VERSION);   // "news": wie nach einem Update von 1.4.0
     ui::MainWindow w(app);
     w.setAttribute(Qt::WA_DontShowOnScreen);
     w.resize(args[2].toInt(), args[3].toInt());
@@ -34,6 +36,18 @@ int main(int argc, char** argv) {
     wait(pages.contains("dashboard") ? 5000 : 1500);
     for (const auto& arg : pages) {   // "gaming:text" fuellt das erste Eingabefeld der Seite
         const QString id = arg.section(':', 0, 0);
+        if (id == "news") {
+            waitFor(3000, [&] { return w.findChild<QDialog*>("news"); });
+            auto* d = w.findChild<QDialog*>("news");
+            printf("Fenster %s\n", d ? "offen" : "FEHLT");
+            if (d) { d->grab().save(args[1] + "/news.png"); d->close(); }
+            wait(300);
+            w.hide();
+            w.show();
+            wait(1200);
+            printf("Erneut geoeffnet: %s\n", w.findChild<QDialog*>("news") ? "FEHLER" : "nein");
+            continue;
+        }
         if (id == "game") {   // Testprozess als Spiel: Knopf, Abfrage und aktiver Boost. Das Energieprofil bleibt unberuehrt.
             const QString exe = data.path() + "/titantestgame.exe";
             QFile::copy("C:/Windows/System32/PING.EXE", exe);

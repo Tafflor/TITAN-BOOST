@@ -1,6 +1,7 @@
 // Nur fuer den Herausgeber: erzeugt den Signaturschluessel und signiert Updates.
 //   titan_release keygen <Schluesseldatei> <update_key.inc>
-//   titan_release sign   <Schluesseldatei> <Setup.exe> <Version> <Hinweise.txt> <Zielordner>
+//   titan_release sign   <Schluesseldatei> <Setup.exe> <Version> <changelog.txt> <Zielordner>
+#include "titan/core/Changelog.h"
 #include "titan/core/Updater.h"
 #include "titan/platform/WinUtil.h"
 #include <QCoreApplication>
@@ -41,7 +42,9 @@ int main(int argc, char** argv) {
         const QByteArray setup = read(a[3]), priv = protect(read(a[2]), false);
         if (setup.isEmpty()) return fail("Setup nicht gefunden.");
         if (priv.isEmpty()) return fail("Signaturschluessel nicht lesbar. Er gehoert zu dem Windows-Konto, das ihn erzeugt hat.");
-        const QByteArray m = QJsonDocument(QJsonObject{{"version", a[4]}, {"size", setup.size()}, {"notes", QString::fromUtf8(read(a[5])).trimmed()},
+        const auto log = parseChangelog(QString::fromUtf8(read(a[5])));
+        if (log.isEmpty() || log[0].version != a[4] || log[0].items.isEmpty()) return fail("Oben in changelog.txt fehlen die Neuheiten dieser Version.");
+        const QByteArray m = QJsonDocument(QJsonObject{{"version", a[4]}, {"size", setup.size()}, {"notes", "• " + log[0].items.join("\n• ")},
             {"sha256", QString::fromLatin1(QCryptographicHash::hash(setup, QCryptographicHash::Sha256).toHex())}}).toJson();
         const QByteArray sig = signature::sign(m, priv);
         if (!Updater::parse(m, sig, Updater::defaultKey(), "0.0.0")) return fail("Der Schluessel passt nicht zu resources/update_key.inc.");
@@ -52,5 +55,5 @@ int main(int argc, char** argv) {
         puts("Update signiert.");
         return 0;
     }
-    return fail("Aufruf: keygen <Schluessel> <inc> | sign <Schluessel> <Setup> <Version> <Hinweise> <Ziel>");
+    return fail("Aufruf: keygen <Schluessel> <inc> | sign <Schluessel> <Setup> <Version> <Changelog> <Ziel>");
 }

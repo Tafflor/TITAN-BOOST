@@ -17,6 +17,7 @@ public:
     static unsigned activateMessage();
 protected:
     void closeEvent(QCloseEvent*) override;
+    void showEvent(QShowEvent*) override;
     void resizeEvent(QResizeEvent*) override;
     bool nativeEvent(const QByteArray&, void* message, qintptr* result) override;
 private:

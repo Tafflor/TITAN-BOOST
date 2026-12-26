@@ -1,0 +1,24 @@
+# 1.6.0
+- Was ist neu: Nach jedem Update zeigt dieses Fenster alle neuen Funktionen. Du findest es auch in den Einstellungen.
+
+# 1.5.0
+- Boost-Knopf: Sobald ein Spiel erkannt wird, startest du den Boost mit einem Klick.
+- Automatischer Boost: Auf Wunsch startet der Boost bei jedem Spiel von selbst und wird danach zurückgesetzt.
+- Passende Voreinstellung: Ist noch nichts eingestellt, wählt der Boost Höchstleistung und eine leicht erhöhte Spielpriorität.
+
+# 1.4.0
+- Neues Update: TITAN BOOST meldet neue Versionen und installiert sie, wenn du zustimmst.
+
+# 1.3.0
+- Speicher: Zeigt als Ordnerbaum, was deine Laufwerke füllt, samt größten Dateien und Dateitypen.
+- Aufräumen: Dateien und Ordner lassen sich verschieben oder in den Papierkorb legen. Windows und Programme sind gesperrt.
+
+# 1.2.0
+- Epic Games: Der Gaming Booster findet jetzt auch Epic-Spiele wie Rocket League.
+- Spielesuche: Finde Spiele in der Liste nach Name oder Quelle.
+
+# 1.1.0
+- Reiniger für alle Laufwerke: Findet unnötige Dateien auf allen SSDs und HDDs. Vor dem Löschen siehst du eine Übersicht.
+
+# 1.0.0
+- Erste Version: PC-Boost, Gaming Booster, FPS-Monitor, Live-Werte, Reiniger, Autostart, Netzwerktest, Benchmark und Wiederherstellung.

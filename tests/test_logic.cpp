@@ -1,5 +1,6 @@
 #include "titan/benchmark/BenchmarkEngine.h"
 #include "titan/benchmark/PerformanceAnalyzer.h"
+#include "titan/core/Changelog.h"
 #include "titan/monitoring/Monitors.h"
 #include "titan/optimization/GameLibrary.h"
 #include "titan/optimization/NetworkAnalyzer.h"
@@ -14,6 +15,19 @@ using namespace titan;
 class TestLogic : public QObject {
     Q_OBJECT
 private slots:
+    void changelogIsComplete() {
+        QFile f(QFINDTESTDATA("../resources/changelog.txt"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const auto all = parseChangelog(QString::fromUtf8(f.readAll()));
+        QVERIFY(!all.isEmpty());
+        QCOMPARE(all[0].version, QString(TITAN_VERSION));   // jede Version braucht ihre Neuheiten
+        for (qsizetype i = 0; i < all.size(); ++i) {
+            QVERIFY2(!all[i].items.isEmpty(), qPrintable(all[i].version));
+            if (i) QVERIFY(isNewSince(all[i - 1].version, all[i].version, TITAN_VERSION));
+        }
+        QVERIFY(isNewSince("1.10.0", "1.9.0", "1.10.0") && !isNewSince("1.9.0", "1.9.0", "1.10.0"));
+        QVERIFY(isNewSince("1.10.0", "", "1.10.0") && !isNewSince("1.9.0", "", "1.10.0"));
+    }
     void frameStats() {
         std::vector<float> f(990, 10.f);
         f.insert(f.end(), 10, 50.f);

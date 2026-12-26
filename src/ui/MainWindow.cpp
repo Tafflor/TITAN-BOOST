@@ -5,6 +5,7 @@
 
 namespace titan::ui {
 void startBoost(Page* p);
+void showNews(QWidget* parent, const QString& lastSeen);
 
 unsigned MainWindow::activateMessage() { static const UINT m = RegisterWindowMessageW(L"TitanBoostActivate"); return m; }
 
@@ -42,6 +43,7 @@ MainWindow::MainWindow(Application& a) : m_app(a) {
         connect(p, &Page::navigate, this, [this](const QString& to) {
             if (to == "boost!") { open("boost"); startBoost(m_pages["boost"]); }
             else if (to == "gameboost!") startGameBoost();
+            else if (to == "news!") showNews(this, TITAN_VERSION);
             else open(to);
         });
         side->addWidget(b);
@@ -218,6 +220,15 @@ void MainWindow::showAndRaise() {
     show();
     raise();
     activateWindow();
+}
+
+void MainWindow::showEvent(QShowEvent* e) {
+    QMainWindow::showEvent(e);
+    // Nach einem Update einmal zeigen. Beim Start im Infobereich wartet das Fenster bis zum ersten Oeffnen.
+    const QString seen = m_app.settings.newsSeen();
+    if (seen == TITAN_VERSION) return;
+    m_app.settings.setNewsSeen(TITAN_VERSION);
+    QTimer::singleShot(500, this, [this, seen] { showNews(this, seen); });
 }
 
 void MainWindow::closeEvent(QCloseEvent* e) {

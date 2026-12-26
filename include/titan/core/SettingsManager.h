@@ -11,6 +11,8 @@ public:
 
     int updateIntervalMs() const;               void setUpdateIntervalMs(int ms);
     bool minimizeToTray() const;                void setMinimizeToTray(bool on);
+    /// Version, deren Neuheiten zuletzt gezeigt wurden.
+    QString newsSeen() const;                   void setNewsSeen(const QString& version);
     bool checkUpdates() const;                  void setCheckUpdates(bool on);
     QString pingTarget() const;                 void setPingTarget(const QString& host);
     bool autoGameBoost() const;                 void setAutoGameBoost(bool on);
