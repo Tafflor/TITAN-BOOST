@@ -19,6 +19,8 @@ QString SettingsManager::pingTarget() const { return get("network/target", "1.1.
 void SettingsManager::setPingTarget(const QString& h) { set("network/target", h); }
 bool SettingsManager::autoGameBoost() const { return get("gaming/auto", false).toBool(); }
 void SettingsManager::setAutoGameBoost(bool on) { set("gaming/auto", on); }
+bool SettingsManager::autoBoostAsked() const { return get("gaming/asked", false).toBool(); }
+void SettingsManager::setAutoBoostAsked(bool on) { set("gaming/asked", on); }
 bool SettingsManager::raiseGamePriority() const { return get("gaming/priority", false).toBool(); }
 void SettingsManager::setRaiseGamePriority(bool on) { set("gaming/priority", on); }
 QString SettingsManager::gamingPowerPlan() const { return get("gaming/powerplan", "").toString(); }

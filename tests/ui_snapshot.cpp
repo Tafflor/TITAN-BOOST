@@ -3,6 +3,7 @@
 #include "titan/ui/MainWindow.h"
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QProcess>
 #include <QLineEdit>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -33,6 +34,35 @@ int main(int argc, char** argv) {
     wait(pages.contains("dashboard") ? 5000 : 1500);
     for (const auto& arg : pages) {   // "gaming:text" fuellt das erste Eingabefeld der Seite
         const QString id = arg.section(':', 0, 0);
+        if (id == "game") {   // Testprozess als Spiel: Knopf, Abfrage und aktiver Boost. Das Energieprofil bleibt unberuehrt.
+            const QString exe = data.path() + "/titantestgame.exe";
+            QFile::copy("C:/Windows/System32/PING.EXE", exe);
+            QProcess g;
+            g.start(exe, {"-n", "60", "127.0.0.1"});
+            app.library.addManual("Rocket League Testspiel", exe);
+            app.gaming.refreshLibrary();
+            waitFor(12000, [&] { return app.gaming.gameRunning(); });
+            w.open("gaming");
+            wait(500);
+            w.grab().save(args[1] + "/game.png");
+            QPushButton* go = nullptr;
+            for (auto* b : w.findChildren<QPushButton*>()) if (b->text().endsWith(": Boost starten")) go = b;
+            printf("Knopf %s\n", go && go->isVisible() ? "sichtbar" : "FEHLT");
+            QTimer::singleShot(600, [&] { if (auto* d = QApplication::activeModalWidget()) { d->grab().save(args[1] + "/game_dialog.png"); d->close(); } });
+            if (go) go->click();
+            printf("Nach Abbrechen: Boost %d, Auto %d, gewaehlt %d\n", app.gaming.boosted(), app.settings.autoGameBoost(), app.gaming.configured());
+            app.settings.setRaiseGamePriority(true);
+            QTimer::singleShot(600, [&] { if (auto* d = QApplication::activeModalWidget()) for (auto* b : d->findChildren<QPushButton*>()) if (b->text() == "Immer automatisch") { b->click(); break; } });
+            if (go) go->click();
+            waitFor(5000, [&] { return app.gaming.boosted(); });
+            printf("Nach Immer automatisch: Boost %d, Auto %d\n", app.gaming.boosted(), app.settings.autoGameBoost());
+            w.grab().save(args[1] + "/game_boost.png");
+            g.kill();
+            g.waitForFinished();
+            waitFor(12000, [&] { return !app.gaming.gameRunning(); });
+            printf("Nach Spielende: Boost %d, Knopf %d\n", app.gaming.boosted(), go && go->isVisible());
+            continue;
+        }
         if (id == "update" || id == "install") {
             waitFor(15000, [&] { return app.updater.state() >= Updater::UpToDate; });
             printf("Zustand %d %s\n", app.updater.state(), qPrintable(app.updater.message()));

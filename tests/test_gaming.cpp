@@ -16,6 +16,46 @@ class TestGaming : public QObject {
         return GetPriorityClass(h.get());
     }
 private slots:
+    void manualBoost() {
+        QTemporaryDir d;
+        const auto closeLog = qScopeGuard([] { Log::shutdown(); });
+        const QString game = d.path() + "/titantestgame2.exe";
+        QVERIFY(QFile::copy(win::windowsDir() + "/System32/PING.EXE", game));
+        Application app(d.path() + "/data", QString());
+        QString err;
+        QVERIFY2(app.init(&err), qPrintable(err));
+        QVERIFY(!app.settings.autoGameBoost() && !app.gaming.configured());   // Werkseinstellung
+        app.gaming.useRecommended();
+        QVERIFY(app.gaming.configured() && app.settings.raiseGamePriority());
+        app.settings.setGamingPowerPlan("");   // der Test laesst das Energieprofil des PCs in Ruhe
+        const auto running = win::ProcessSampler().sample();
+        bool antiCheat = false;
+        for (const auto& p : running) antiCheat |= win::isAntiCheat(p.name);
+        for (const auto& x : app.library.detect())
+            if (GameLibrary::findProcess(x, running)) QSKIP(qPrintable(x.name + " laeuft gerade."));
+        QVERIFY(app.library.addManual("Testspiel 2", game));
+        QSignalSpy started(&app.gaming, &GamingOptimizer::gameStarted), ended(&app.gaming, &GamingOptimizer::gameEnded);
+        QProcess g;
+        const auto stop = qScopeGuard([&] { g.kill(); g.waitForFinished(); });
+        app.gaming.start();
+        g.start(game, {"-n", "60", "127.0.0.1"});
+        QVERIFY(g.waitForStarted());
+        const DWORD normal = priority(g);
+        QTRY_COMPARE_WITH_TIMEOUT(started.count(), 1, 12000);
+        QVERIFY(!started[0][2].toBool() && !app.gaming.boosted());   // ohne Zustimmung kein Boost
+        app.gaming.boostNow();
+        QTRY_VERIFY_WITH_TIMEOUT(app.gaming.boosted(), 5000);
+        QCOMPARE(priority(g), antiCheat ? normal : DWORD(ABOVE_NORMAL_PRIORITY_CLASS));
+        app.gaming.endBoost();
+        QCOMPARE(priority(g), normal);
+        const QString id = app.gaming.currentGame().id;
+        app.settings.setGameEnabled(id, false);
+        app.gaming.enableAutomatic();
+        QVERIFY(app.settings.autoGameBoost() && app.settings.gameEnabled(id));
+        g.kill();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.count(), 1, 12000);
+        QVERIFY(app.backup.active().isEmpty());
+    }
     void boostLifecycle() {
         QTemporaryDir d;
         const auto closeLog = qScopeGuard([] { Log::shutdown(); });   // sonst bleibt der Ordner gesperrt

@@ -41,6 +41,7 @@ MainWindow::MainWindow(Application& a) : m_app(a) {
         connect(b, &QPushButton::clicked, this, [this, id] { open(id); });
         connect(p, &Page::navigate, this, [this](const QString& to) {
             if (to == "boost!") { open("boost"); startBoost(m_pages["boost"]); }
+            else if (to == "gameboost!") startGameBoost();
             else open(to);
         });
         side->addWidget(b);
@@ -79,10 +80,11 @@ MainWindow::MainWindow(Application& a) : m_app(a) {
     bh->setContentsMargins(28, 0, 20, 0);
     bh->setSpacing(18);
     m_quick = label("", "muted");
-    m_game = label("");
     bh->addWidget(m_quick);
     bh->addStretch();
-    bh->addWidget(m_game);
+    bh->addWidget(m_gameBoost = button("Boost starten", "primary"));
+    m_gameBoost->hide();
+    connect(m_gameBoost, &QPushButton::clicked, this, [this] { m_app.gaming.boosted() ? m_app.gaming.endBoost() : startGameBoost(); });
     bh->addWidget(m_update = button("Neues Update", "primary"));
     m_update->hide();
     connect(m_update, &QPushButton::clicked, this, [this] { showUpdate(); });
@@ -91,7 +93,7 @@ MainWindow::MainWindow(Application& a) : m_app(a) {
         auto* adm = button("Als Administrator starten");
         adm->setToolTip("Schaltet FPS-Messung, systemweite Autostart-Einträge und die Startzeitmessung frei");
         connect(adm, &QPushButton::clicked, this, [] { if (win::relaunchElevated()) QCoreApplication::quit(); });
-        bh->addWidget(adm);
+        bh->addWidget(m_admin = adm);
     }
     right->addWidget(bar);
     right->addWidget(m_stack, 1);
@@ -108,13 +110,14 @@ MainWindow::MainWindow(Application& a) : m_app(a) {
     m_tray.show();
 
     connect(&a, &Application::sample, this, &MainWindow::onSample);
-    const auto game = [this] {
-        const auto& g = m_app.gaming;
-        m_game->setText(g.gameRunning() ? g.currentGame().name + (g.boosted() ? "  ·  Boost aktiv" : "") : QString());
-    };
-    connect(&a.gaming, &GamingOptimizer::gameStarted, this, game);
-    connect(&a.gaming, &GamingOptimizer::gameEnded, this, game);
-    connect(&a.gaming, &GamingOptimizer::boostChanged, this, game);
+    connect(&a.gaming, &GamingOptimizer::gameStarted, this, [this](const QString& name, quint32, bool boosted) {
+        refreshGame();
+        if (boosted) return;
+        m_messageIsGame = true;
+        m_tray.showMessage(name + " erkannt", "Klicke hier, um den Boost zu starten.", m_tray.icon());
+    });
+    connect(&a.gaming, &GamingOptimizer::gameEnded, this, &MainWindow::refreshGame);
+    connect(&a.gaming, &GamingOptimizer::boostChanged, this, &MainWindow::refreshGame);
     connect(&a.updater, &Updater::changed, this, [this] {
         const auto& u = m_app.updater;
         m_update->setVisible(u.available().has_value());
@@ -124,9 +127,14 @@ MainWindow::MainWindow(Application& a) : m_app(a) {
         if (u.state() == Updater::Available && !u.message().isEmpty()) notify(this, "Update nicht installiert", u.message());
     });
     connect(&a.updater, &Updater::found, this, [this](const QString& v) {
+        m_messageIsGame = false;
         m_tray.showMessage("Neues Update", "TITAN BOOST " + v + " ist da. Klicke hier, um es zu installieren.", m_tray.icon());
     });
-    connect(&m_tray, &QSystemTrayIcon::messageClicked, this, [this] { showAndRaise(); showUpdate(); });
+    connect(&m_tray, &QSystemTrayIcon::messageClicked, this, [this] {
+        if (m_messageIsGame) { startGameBoost(); return; }
+        showAndRaise();
+        showUpdate();
+    });
     connect(&a.updater, &Updater::quitRequested, this, [this] { m_quit = true; close(); QCoreApplication::quit(); });
     open("dashboard");
 
@@ -146,6 +154,43 @@ void MainWindow::open(const QString& id) {
     m_nav[id]->setChecked(true);
     m_stack->setCurrentWidget(m_pages[id]);
     m_pages[id]->activated();
+}
+
+void MainWindow::refreshGame() {
+    const auto& g = m_app.gaming;
+    m_gameBoost->setVisible(g.gameRunning());
+    if (g.gameRunning()) {
+        const QString name = m_gameBoost->fontMetrics().elidedText(g.currentGame().name, Qt::ElideRight, 150);
+        m_gameBoost->setText(name + (g.boosted() ? ": Boost beenden" : ": Boost starten"));
+        m_gameBoost->setToolTip(g.boosted() ? g.boostLog().join("\n") : g.currentGame().name + " läuft ohne Boost");
+    }
+    // Im schmalen Fenster ist nicht genug Platz fuer beide Knoepfe.
+    if (m_admin) m_admin->setVisible(!(g.gameRunning() && width() < 1080));
+}
+
+void MainWindow::startGameBoost() {
+    auto& g = m_app.gaming;
+    if (!g.gameRunning() || g.boosted()) return;
+    const bool ask = !m_app.settings.autoGameBoost() && !m_app.settings.autoBoostAsked();
+    if (ask || !g.configured()) {
+        showAndRaise();
+        QString text = "TITAN BOOST optimiert " + g.currentGame().name + " und setzt nach dem Spielen alles zurück.";
+        if (!g.configured()) text += "\n\nEmpfohlen und jetzt ausgewählt:\n• Energieprofil „Höchstleistung“, falls vorhanden\n• Leicht erhöhte Spielpriorität, außer ein Anti-Cheat läuft\n\nBeides kannst du im Gaming Booster ändern.";
+        if (ask) text += "\n\nSoll der Boost künftig bei jedem erkannten Spiel von selbst starten?";
+        QMessageBox box(QMessageBox::NoIcon, "Spiel boosten", text, QMessageBox::NoButton, this);
+        box.setTextFormat(Qt::PlainText);
+        auto* always = ask ? box.addButton("Immer automatisch", QMessageBox::AcceptRole) : nullptr;
+        auto* once = box.addButton(ask ? "Nur dieses Mal" : "Boost starten", QMessageBox::AcceptRole);
+        auto* cancel = box.addButton("Abbrechen", QMessageBox::RejectRole);
+        box.setDefaultButton(always ? always : once);
+        box.setEscapeButton(cancel);
+        box.exec();
+        if (box.clickedButton() != always && box.clickedButton() != once) return;
+        if (!g.configured()) g.useRecommended();
+        m_app.settings.setAutoBoostAsked(true);
+        if (always && box.clickedButton() == always) g.enableAutomatic();
+    }
+    g.boostNow();
 }
 
 void MainWindow::showUpdate() {
@@ -187,6 +232,7 @@ void MainWindow::resizeEvent(QResizeEvent* e) {
     m_sidebar->setFixedWidth(compact ? 64 : 222);
     m_brand->setVisible(!compact);
     for (auto* b : std::as_const(m_nav)) b->setCompact(compact);
+    refreshGame();
 }
 
 bool MainWindow::nativeEvent(const QByteArray& type, void* message, qintptr* result) {

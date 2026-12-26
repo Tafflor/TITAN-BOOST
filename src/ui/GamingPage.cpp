@@ -66,19 +66,22 @@ public:
         h->addWidget(m_boost = button("Boost starten", "primary"));
         status->body->addLayout(h);
         content->addWidget(status);
-        connect(m_boost, &QPushButton::clicked, this, [this] { app.gaming.boosted() ? app.gaming.endBoost() : app.gaming.boostNow(); });
+        connect(m_boost, &QPushButton::clicked, this, [this] { if (app.gaming.boosted()) app.gaming.endBoost(); else emit navigate("gameboost!"); });
 
         auto* opt = new Card("Optimierungen während des Spielens");
-        auto* automatic = new Toggle("Automatisch starten");
-        automatic->setSilently(app.settings.autoGameBoost());
-        connect(automatic, &Toggle::toggled, this, [this](bool on) { app.settings.setAutoGameBoost(on); refresh(); });
-        opt->body->addWidget(option("Automatisch starten", "Aktiviert den Boost, sobald ein Spiel aus der Liste läuft", automatic));
+        auto* automatic = m_auto = new Toggle("Automatisch starten");
+        connect(automatic, &Toggle::toggled, this, [this](bool on) {
+            app.settings.setAutoGameBoost(on);
+            app.settings.setAutoBoostAsked(true);
+            if (on && !app.gaming.configured()) app.gaming.useRecommended();   // sonst haette der Boost keine Wirkung
+            refresh();
+        });
+        opt->body->addWidget(option("Automatisch starten", "Aktiviert den Boost, sobald ein Spiel aus der Liste läuft. Ist unten nichts gewählt, werden Höchstleistung und Spielpriorität eingeschaltet", automatic));
         m_plan = new QComboBox;
         m_plan->setMinimumWidth(230);
         opt->body->addWidget(option("Energieprofil", "Gilt nur, solange das Spiel läuft. Im Akkubetrieb bleibt das Profil unverändert", m_plan));
         connect(m_plan, &QComboBox::activated, this, [this] { app.settings.setGamingPowerPlan(m_plan->currentData().toString()); });
-        auto* prio = new Toggle("Spielpriorität leicht erhöhen");
-        prio->setSilently(app.settings.raiseGamePriority());
+        auto* prio = m_prio = new Toggle("Spielpriorität leicht erhöhen");
         connect(prio, &Toggle::toggled, this, [this](bool on) { app.settings.setRaiseGamePriority(on); });
         opt->body->addWidget(option("Spielpriorität leicht erhöhen", "Setzt die Windows-Priorität auf „Höher als normal“. Entfällt automatisch, sobald ein Anti-Cheat läuft", prio));
         m_bg = button("Auswählen …");
@@ -158,6 +161,9 @@ private:
         m_detail->setText(d);
         m_boost->setText(g.boosted() ? "Boost beenden" : "Boost starten");
         m_boost->setEnabled(g.gameRunning());
+        m_auto->setSilently(app.settings.autoGameBoost());
+        m_prio->setSilently(app.settings.raiseGamePriority());
+        if (m_plan->count()) m_plan->setCurrentIndex(std::max(0, m_plan->findData(app.settings.gamingPowerPlan())));
         const auto n = app.settings.backgroundPrograms().size();
         m_bg->setText(n ? QString("%1 ausgewählt …").arg(n) : "Auswählen …");
     }
@@ -204,6 +210,7 @@ private:
     QLineEdit* m_search;
     QPushButton *m_boost, *m_bg, *m_remove;
     QComboBox* m_plan;
+    Toggle *m_auto, *m_prio;
     Table* m_table;
 };
 } // namespace

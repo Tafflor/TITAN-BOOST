@@ -1,4 +1,3 @@
-• TITAN BOOST meldet jetzt neue Updates und installiert sie mit einem Klick
-• Neue Seite „Speicher“: zeigt wie TreeSize, was deine Laufwerke füllt
-• Reiniger für alle SSDs und HDDs, auch für Shader-Caches
-• Gaming Booster findet Epic-Spiele und hat eine Suche
+• Neuer Boost-Knopf: Sobald ein Spiel erkannt wird, startest du den Boost mit einem Klick
+• Auf Wunsch startet der Boost bei jedem Spiel automatisch und wird danach zurückgesetzt
+• Der Boost wählt passende Optimierungen selbst aus, wenn noch nichts eingestellt ist

@@ -21,11 +21,14 @@ protected:
     bool nativeEvent(const QByteArray&, void* message, qintptr* result) override;
 private:
     void showUpdate();
+    void startGameBoost();
+    void refreshGame();
     void onSample(const SystemSnapshot& s, const std::vector<float>& frames);
     Application& m_app;
     QWidget* m_sidebar;
-    QLabel *m_brand, *m_quick, *m_game;
-    QPushButton* m_update;
+    QLabel *m_brand, *m_quick;
+    QPushButton *m_update, *m_gameBoost, *m_admin = nullptr;
+    bool m_messageIsGame = false;   // worauf sich die letzte Windows-Meldung bezieht
     QStackedWidget* m_stack;
     QStringList m_ids;
     QMap<QString, NavButton*> m_nav;

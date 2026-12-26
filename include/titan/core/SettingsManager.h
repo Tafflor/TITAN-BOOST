@@ -14,6 +14,8 @@ public:
     bool checkUpdates() const;                  void setCheckUpdates(bool on);
     QString pingTarget() const;                 void setPingTarget(const QString& host);
     bool autoGameBoost() const;                 void setAutoGameBoost(bool on);
+    /// Wurde schon gefragt, ob der Boost kuenftig automatisch starten soll?
+    bool autoBoostAsked() const;                void setAutoBoostAsked(bool on);
     bool raiseGamePriority() const;             void setRaiseGamePriority(bool on);
     QString gamingPowerPlan() const;            void setGamingPowerPlan(const QString& guid);
     /// Kleingeschriebene EXE-Namen, deren Prioritaet waehrend des Spielens gesenkt wird.

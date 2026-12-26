@@ -27,6 +27,12 @@ public:
     quint32 currentPid() const { return m_process.pid; }
     bool boosted() const { return !m_session.isEmpty(); }
     QStringList boostLog() const { return m_log; }
+    /// Ist mindestens eine Optimierung ausgewaehlt? Sonst haette der Boost keine Wirkung.
+    bool configured() const;
+    /// Waehlt Hoechstleistung (falls vorhanden) und leicht erhoehte Spielprioritaet.
+    void useRecommended();
+    /// Schaltet den automatischen Start ein, auch fuer das laufende Spiel.
+    void enableAutomatic();
     void boostNow();
     void endBoost();
 

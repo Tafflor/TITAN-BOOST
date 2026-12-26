@@ -70,6 +70,22 @@ void GamingOptimizer::onScan(const Found& f) {
     }
 }
 
+bool GamingOptimizer::configured() const {
+    return !m_settings.gamingPowerPlan().isEmpty() || m_settings.raiseGamePriority() || !m_settings.backgroundPrograms().isEmpty();
+}
+void GamingOptimizer::useRecommended() {
+    for (const auto& p : win::powerPlans())
+        if (!p.guid.compare(win::kHighPerformance, Qt::CaseInsensitive)) m_settings.setGamingPowerPlan(p.guid);
+    m_settings.setRaiseGamePriority(true);
+    emit boostChanged();
+}
+void GamingOptimizer::enableAutomatic() {
+    m_settings.setAutoGameBoost(true);
+    if (m_running) m_settings.setGameEnabled(m_game.id, true);
+    emit libraryChanged();
+    emit boostChanged();
+}
+
 void GamingOptimizer::boostNow() {
     if (!m_running || boosted() || m_boosting) return;
     m_boosting = true;
