@@ -1,3 +1,6 @@
+# 1.7.1
+- Version sichtbar: Oben in der App steht jetzt, welche Version du hast.
+
 # 1.7.0
 - Stärkerer Boost: Erkennt rechenintensive Hintergrundprogramme selbst und stellt sie beim Spielen zurück. Sprachchat und Aufnahme bleiben unberührt.
 - FPS-Check: Findet echte Bremsen wie zu langsamen RAM, falsche Monitor-Hz, Hintergrundaufnahme oder ein FPS-Limit im Spiel.

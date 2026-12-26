@@ -10,7 +10,7 @@ void showNews(QWidget* parent, const QString& lastSeen);
 unsigned MainWindow::activateMessage() { static const UINT m = RegisterWindowMessageW(L"TitanBoostActivate"); return m; }
 
 MainWindow::MainWindow(Application& a) : m_app(a) {
-    setWindowTitle("TITAN BOOST");
+    setWindowTitle("TITAN BOOST " TITAN_VERSION);
     const QIcon icon(":/assets/titanboost.png");
     setWindowIcon(icon);
     setMinimumSize(880, 600);
@@ -31,7 +31,10 @@ MainWindow::MainWindow(Application& a) : m_app(a) {
     mark->setPixmap(icon.pixmap(32, 32));
     logo->addWidget(mark);
     m_brand = label("TITAN BOOST", "cardTitle");
-    logo->addWidget(m_brand, 1);
+    logo->addWidget(m_brand);
+    logo->addWidget(m_version = label(TITAN_VERSION, "muted"));
+    m_version->setToolTip("Installierte Version");
+    logo->addStretch();
     logo->setContentsMargins(6, 0, 0, 12);
     logo->setSpacing(10);
     side->addLayout(logo);
@@ -106,7 +109,7 @@ MainWindow::MainWindow(Application& a) : m_app(a) {
     setCentralWidget(root);
 
     m_tray.setIcon(icon);
-    m_tray.setToolTip("TITAN BOOST");
+    m_tray.setToolTip("TITAN BOOST " TITAN_VERSION);
     auto* menu = new QMenu(this);
     menu->addAction("Öffnen", this, [this] { showAndRaise(); });
     menu->addAction("Beenden", this, [this] { m_quit = true; close(); QCoreApplication::quit(); });
@@ -250,6 +253,7 @@ void MainWindow::resizeEvent(QResizeEvent* e) {
     const bool compact = width() < 1080;
     m_sidebar->setFixedWidth(compact ? 64 : 222);
     m_brand->setVisible(!compact);
+    m_version->setVisible(!compact);
     for (auto* b : std::as_const(m_nav)) b->setCompact(compact);
     refreshGame();
 }

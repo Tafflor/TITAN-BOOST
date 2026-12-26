@@ -27,7 +27,7 @@ private:
     void onSample(const SystemSnapshot& s, const std::vector<float>& frames);
     Application& m_app;
     QWidget* m_sidebar;
-    QLabel *m_brand, *m_quick;
+    QLabel *m_brand, *m_version, *m_quick;
     QPushButton *m_update, *m_gameBoost, *m_admin = nullptr;
     enum { MessageUpdate, MessageBoost, MessageGaming } m_messageKind = MessageUpdate;   // worauf sich die letzte Windows-Meldung bezieht
     QStackedWidget* m_stack;
