@@ -1,0 +1,31 @@
+#pragma once
+#include <QMutex>
+#include <QSettings>
+#include <QStringList>
+
+namespace titan {
+
+class SettingsManager {
+public:
+    explicit SettingsManager(const QString& file);
+
+    int updateIntervalMs() const;               void setUpdateIntervalMs(int ms);
+    bool minimizeToTray() const;                void setMinimizeToTray(bool on);
+    bool checkUpdates() const;                  void setCheckUpdates(bool on);
+    QString pingTarget() const;                 void setPingTarget(const QString& host);
+    bool autoGameBoost() const;                 void setAutoGameBoost(bool on);
+    bool raiseGamePriority() const;             void setRaiseGamePriority(bool on);
+    QString gamingPowerPlan() const;            void setGamingPowerPlan(const QString& guid);
+    /// Kleingeschriebene EXE-Namen, deren Prioritaet waehrend des Spielens gesenkt wird.
+    QStringList backgroundPrograms() const;     void setBackgroundPrograms(const QStringList& names);
+    bool gameEnabled(const QString& gameId) const;
+    void setGameEnabled(const QString& gameId, bool on);
+
+private:
+    QVariant get(const QString& key, const QVariant& def) const;
+    void set(const QString& key, const QVariant& v);
+    mutable QMutex m_mutex;
+    mutable QSettings m_settings;
+};
+
+} // namespace titan

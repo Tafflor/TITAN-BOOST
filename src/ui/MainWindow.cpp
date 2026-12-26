@@ -1,0 +1,196 @@
+#include "titan/ui/MainWindow.h"
+#include "titan/monitoring/SystemInfo.h"
+#include "titan/platform/WinUtil.h"
+#include <dwmapi.h>
+
+namespace titan::ui {
+void startBoost(Page* p);
+
+unsigned MainWindow::activateMessage() { static const UINT m = RegisterWindowMessageW(L"TitanBoostActivate"); return m; }
+
+MainWindow::MainWindow(Application& a) : m_app(a) {
+    setWindowTitle("TITAN BOOST");
+    const QIcon icon(":/assets/titanboost.png");
+    setWindowIcon(icon);
+    setMinimumSize(880, 600);
+    resize(1320, 860);
+
+    auto* root = new QWidget;
+    auto* h = new QHBoxLayout(root);
+    h->setContentsMargins(0, 0, 0, 0);
+    h->setSpacing(0);
+    m_sidebar = new QWidget;
+    m_sidebar->setObjectName("sidebar");
+    m_sidebar->setAttribute(Qt::WA_StyledBackground);
+    auto* side = new QVBoxLayout(m_sidebar);
+    side->setContentsMargins(10, 16, 10, 12);
+    side->setSpacing(3);
+    auto* logo = new QHBoxLayout;
+    auto* mark = new QLabel;
+    mark->setPixmap(icon.pixmap(32, 32));
+    logo->addWidget(mark);
+    m_brand = label("TITAN BOOST", "cardTitle");
+    logo->addWidget(m_brand, 1);
+    logo->setContentsMargins(6, 0, 0, 12);
+    logo->setSpacing(10);
+    side->addLayout(logo);
+
+    m_stack = new QStackedWidget;
+    const auto add = [&](const QString& id, char16_t g, const QString& name, Page* p) {
+        auto* b = new NavButton(g, name);
+        connect(b, &QPushButton::clicked, this, [this, id] { open(id); });
+        connect(p, &Page::navigate, this, [this](const QString& to) {
+            if (to == "boost!") { open("boost"); startBoost(m_pages["boost"]); }
+            else open(to);
+        });
+        side->addWidget(b);
+        m_stack->addWidget(p);
+        m_ids << id;
+        m_nav[id] = b;
+        m_pages[id] = p;
+    };
+    add("dashboard", glyph::dashboard, "Dashboard", createDashboard(a));
+    add("boost", glyph::boost, "PC-Boost", createBoostPage(a));
+    add("gaming", glyph::gaming, "Gaming Booster", createGamingPage(a));
+    add("monitor", glyph::monitor, "FPS-Monitor", createMonitorPage(a));
+    side->addSpacing(10);
+    add("cpu", glyph::cpu, "CPU", createCpuPage(a));
+    add("ram", glyph::ram, "RAM", createRamPage(a));
+    add("gpu", glyph::gpu, "GPU", createGpuPage(a));
+    side->addSpacing(10);
+    add("windows", glyph::windows, "Windows", createWindowsPage(a));
+    add("storage", glyph::storage, "Speicher", createStoragePage(a));
+    add("cleaner", glyph::cleaner, "Reiniger", createCleanerPage(a));
+    add("startup", glyph::startup, "Autostart", createStartupPage(a));
+    add("network", glyph::network, "Netzwerk", createNetworkPage(a));
+    add("benchmark", glyph::benchmark, "Benchmark", createBenchmarkPage(a));
+    side->addStretch();
+    add("restore", glyph::restore, "Wiederherstellung", createRestorePage(a));
+    add("settings", glyph::settings, "Einstellungen", createSettingsPage(a));
+    h->addWidget(m_sidebar);
+
+    auto* right = new QVBoxLayout;
+    right->setSpacing(0);
+    auto* bar = new QWidget;
+    bar->setObjectName("topbar");
+    bar->setAttribute(Qt::WA_StyledBackground);
+    bar->setFixedHeight(52);
+    auto* bh = new QHBoxLayout(bar);
+    bh->setContentsMargins(28, 0, 20, 0);
+    bh->setSpacing(18);
+    m_quick = label("", "muted");
+    m_game = label("");
+    bh->addWidget(m_quick);
+    bh->addStretch();
+    bh->addWidget(m_game);
+    bh->addWidget(m_update = button("Neues Update", "primary"));
+    m_update->hide();
+    connect(m_update, &QPushButton::clicked, this, [this] { showUpdate(); });
+    if (win::isElevated()) bh->addWidget(label("Administrator", "muted"));
+    else {
+        auto* adm = button("Als Administrator starten");
+        adm->setToolTip("Schaltet FPS-Messung, systemweite Autostart-Einträge und die Startzeitmessung frei");
+        connect(adm, &QPushButton::clicked, this, [] { if (win::relaunchElevated()) QCoreApplication::quit(); });
+        bh->addWidget(adm);
+    }
+    right->addWidget(bar);
+    right->addWidget(m_stack, 1);
+    h->addLayout(right, 1);
+    setCentralWidget(root);
+
+    m_tray.setIcon(icon);
+    m_tray.setToolTip("TITAN BOOST");
+    auto* menu = new QMenu(this);
+    menu->addAction("Öffnen", this, [this] { showAndRaise(); });
+    menu->addAction("Beenden", this, [this] { m_quit = true; close(); QCoreApplication::quit(); });
+    m_tray.setContextMenu(menu);
+    connect(&m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) { if (r == QSystemTrayIcon::Trigger) showAndRaise(); });
+    m_tray.show();
+
+    connect(&a, &Application::sample, this, &MainWindow::onSample);
+    const auto game = [this] {
+        const auto& g = m_app.gaming;
+        m_game->setText(g.gameRunning() ? g.currentGame().name + (g.boosted() ? "  ·  Boost aktiv" : "") : QString());
+    };
+    connect(&a.gaming, &GamingOptimizer::gameStarted, this, game);
+    connect(&a.gaming, &GamingOptimizer::gameEnded, this, game);
+    connect(&a.gaming, &GamingOptimizer::boostChanged, this, game);
+    connect(&a.updater, &Updater::changed, this, [this] {
+        const auto& u = m_app.updater;
+        m_update->setVisible(u.available().has_value());
+        m_update->setEnabled(u.state() == Updater::Available);
+        m_update->setText(u.state() == Updater::Downloading ? QString("Update wird geladen, %1 %").arg(u.percent())
+                          : u.state() == Updater::Installing ? QString("Update wird installiert …") : "Neues Update " + (u.available() ? u.available()->version : QString()));
+        if (u.state() == Updater::Available && !u.message().isEmpty()) notify(this, "Update nicht installiert", u.message());
+    });
+    connect(&a.updater, &Updater::found, this, [this](const QString& v) {
+        m_tray.showMessage("Neues Update", "TITAN BOOST " + v + " ist da. Klicke hier, um es zu installieren.", m_tray.icon());
+    });
+    connect(&m_tray, &QSystemTrayIcon::messageClicked, this, [this] { showAndRaise(); showUpdate(); });
+    connect(&a.updater, &Updater::quitRequested, this, [this] { m_quit = true; close(); QCoreApplication::quit(); });
+    open("dashboard");
+
+    const BOOL dark = TRUE;
+    const COLORREF caption = RGB(0x14, 0x16, 0x1d);
+    const HWND w = reinterpret_cast<HWND>(winId());
+    DwmSetWindowAttribute(w, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &dark, sizeof dark);
+    DwmSetWindowAttribute(w, 35 /* DWMWA_CAPTION_COLOR, ab Windows 11 */, &caption, sizeof caption);
+    // Ein zweiter, nicht erhoehter Start darf ein erhoehtes Fenster nach vorn holen.
+    ChangeWindowMessageFilterEx(w, activateMessage(), MSGFLT_ALLOW, nullptr);
+}
+
+void MainWindow::open(const QString& id) {
+    if (!m_pages.contains(id) || id == m_current) return;
+    if (!m_current.isEmpty()) m_pages[m_current]->deactivated();
+    m_current = id;
+    m_nav[id]->setChecked(true);
+    m_stack->setCurrentWidget(m_pages[id]);
+    m_pages[id]->activated();
+}
+
+void MainWindow::showUpdate() {
+    const auto& u = m_app.updater;
+    if (!u.available() || u.state() != Updater::Available) return;
+    const auto i = *u.available();
+    QString text = QString("TITAN BOOST %1 ist da. Du hast Version %2.").arg(i.version, TITAN_VERSION);
+    if (!i.notes.isEmpty()) text += "\n\nNeu:\n" + i.notes;
+    text += QString("\n\nDownload: %1. TITAN BOOST startet danach neu, deine Einstellungen bleiben erhalten.").arg(formatBytes(double(i.size)));
+    if (m_app.gaming.gameRunning()) text += "\n\nEs läuft gerade ein Spiel. Installiere das Update besser danach.";
+    if (confirm(this, "Neues Update", text, "Jetzt installieren")) m_app.updater.install();
+}
+
+void MainWindow::onSample(const SystemSnapshot& s, const std::vector<float>& frames) {
+    for (auto* p : std::as_const(m_pages)) p->onSample(s, frames);
+    const auto* g = s.mainGpu();
+    QString t = "CPU " + percent(s.cpu.load) + "    GPU " + percent(g ? g->load : std::nullopt) + "    RAM " + percent(s.ram.load);
+    if (g && g->tempC) t += "    GPU " + value(g->tempC, "°C");
+    if (const auto f = computeFrameStats(frames); f.frames) t += "    " + QString::number(f.avgFps, 'f', 0) + " FPS";
+    m_quick->setText(t);
+}
+
+void MainWindow::showAndRaise() {
+    setWindowState(windowState() & ~Qt::WindowMinimized);
+    show();
+    raise();
+    activateWindow();
+}
+
+void MainWindow::closeEvent(QCloseEvent* e) {
+    if (!m_quit && m_app.settings.minimizeToTray()) { hide(); e->ignore(); return; }
+    e->accept();
+    QCoreApplication::quit();
+}
+
+void MainWindow::resizeEvent(QResizeEvent* e) {
+    QMainWindow::resizeEvent(e);
+    const bool compact = width() < 1080;
+    m_sidebar->setFixedWidth(compact ? 64 : 222);
+    m_brand->setVisible(!compact);
+    for (auto* b : std::as_const(m_nav)) b->setCompact(compact);
+}
+
+bool MainWindow::nativeEvent(const QByteArray& type, void* message, qintptr* result) {
+    if (static_cast<MSG*>(message)->message == activateMessage()) { showAndRaise(); return true; }
+    return QMainWindow::nativeEvent(type, message, result);
+}
+} // namespace titan::ui

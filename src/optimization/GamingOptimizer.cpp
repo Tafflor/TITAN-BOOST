@@ -1,0 +1,124 @@
+#include "titan/optimization/GamingOptimizer.h"
+#include "titan/core/Async.h"
+#include "titan/platform/ChangeHandlers.h"
+#include "titan/platform/PowerManager.h"
+#include "titan/platform/WinUtil.h"
+
+namespace titan {
+static const QString kGameBar = "Software\\Microsoft\\GameBar";
+
+GameModeInfo readGameMode() {
+    // Ohne Eintrag ist der Spielmodus in Windows standardmaessig an.
+    return {win::regDword(HKEY_CURRENT_USER, kGameBar, "AutoGameModeEnabled").value_or(1) != 0};
+}
+ChangeRequest gameModeRequest(bool on, const QString& session) {
+    return {session, "Windows", "registry", RegistryValueHandler::makeTarget("HKCU", kGameBar, "AutoGameModeEnabled"),
+            QString("Windows-Spielmodus %1").arg(on ? "eingeschaltet" : "ausgeschaltet"), RegistryValueHandler::dword(on ? 1 : 0), false};
+}
+
+GamingOptimizer::GamingOptimizer(BackupManager& b, SettingsManager& s, GameLibrary& l, QObject* parent)
+    : QObject(parent), m_backup(b), m_settings(s), m_library(l) {
+    m_timer.setInterval(4000);
+    connect(&m_timer, &QTimer::timeout, this, &GamingOptimizer::scan);
+}
+GamingOptimizer::~GamingOptimizer() {
+    if (!m_session.isEmpty()) m_backup.revertSession(m_session);
+}
+
+void GamingOptimizer::start() { refreshLibrary(); m_timer.start(); }
+
+void GamingOptimizer::refreshLibrary() {
+    runAsync(this, [lib = &m_library] { return lib->detect(); }, [this](const QList<Game>& g) {
+        m_games = g;
+        emit libraryChanged();
+    });
+}
+
+void GamingOptimizer::scan() {
+    if (m_scanning || m_games.isEmpty()) return;
+    m_scanning = true;
+    runAsync(this, [games = m_games, sampler = m_sampler, cur = m_running ? m_game.id : QString()] {
+        const auto procs = sampler->sample();
+        Found f;
+        for (const auto& g : games) {
+            const auto p = GameLibrary::findProcess(g, procs);
+            if (!p) continue;
+            if (!f.valid || g.id == cur) f = {true, g, *p};
+        }
+        return f;
+    }, [this](const Found& f) { m_scanning = false; onScan(f); });
+}
+
+void GamingOptimizer::onScan(const Found& f) {
+    if (m_running && (!f.valid || f.game.id != m_game.id)) {
+        const QString name = m_game.name;
+        m_running = false;
+        m_process = {};
+        endBoost();
+        emit gameEnded(name);
+    }
+    if (f.valid && !m_running) {
+        m_running = true;
+        m_game = f.game;
+        m_process = f.process;
+        const bool boost = m_settings.autoGameBoost() && m_settings.gameEnabled(m_game.id);
+        if (boost) boostNow();
+        emit gameStarted(m_game.name, m_process.pid, boost);
+    } else if (f.valid && f.process.pid != m_process.pid) {
+        m_process = f.process;   // z. B. Launcher wurde durch das eigentliche Spiel ersetzt
+        emit boostChanged();
+    }
+}
+
+void GamingOptimizer::boostNow() {
+    if (!m_running || boosted() || m_boosting) return;
+    m_boosting = true;
+    struct Outcome { QString session; QStringList log; };
+    const QString session = BackupManager::newSession();
+    runAsync(this, [session, game = m_process, plan = m_settings.gamingPowerPlan(), raise = m_settings.raiseGamePriority(),
+                    names = m_settings.backgroundPrograms(), backup = &m_backup, sampler = m_sampler]() -> Outcome {
+        Outcome o{session, {}};
+        const auto apply = [&](const QString& kind, const QString& target, const QString& text, const QJsonObject& value) {
+            const auto r = backup->apply({session, "Gaming", kind, target, text, value, true});
+            if (r && r.value) o.log << "✓ " + text;
+            else if (r) o.log << "• " + text + " (war schon so)";
+            else o.log << "✗ " + text + ": " + r.result.message;
+        };
+        if (!plan.isEmpty()) {
+            QString name;
+            for (const auto& p : win::powerPlans()) if (p.guid == plan) name = p.name;
+            if (name.isEmpty()) o.log << "✗ Das gewählte Energieprofil gibt es nicht mehr";
+            else if (win::onBattery()) o.log << "• Energieprofil bleibt im Akkubetrieb unverändert";
+            else apply("powerplan", "active", "Energieprofil „" + name + "“ für die Spielzeit", PowerPlanHandler::plan(plan));
+        }
+        const auto procs = sampler->sample();
+        bool antiCheat = false;
+        for (const auto& p : procs) antiCheat |= win::isAntiCheat(p.name);
+        if (raise) {
+            if (antiCheat) o.log << "• Spielpriorität bleibt unverändert, weil ein Anti-Cheat aktiv ist";
+            else apply("priority", ProcessPriorityHandler::makeTarget(game.pid, game.created, game.name),
+                       "Priorität von " + game.name + " leicht erhöht", ProcessPriorityHandler::level(ProcessPriorityHandler::AboveNormal));
+        }
+        for (const auto& p : procs)
+            if (!p.isProtected && p.pid != game.pid && names.contains(p.name.toLower()))
+                apply("priority", ProcessPriorityHandler::makeTarget(p.pid, p.created, p.name),
+                      "Priorität von " + p.name + " gesenkt", ProcessPriorityHandler::level(ProcessPriorityHandler::BelowNormal));
+        if (o.log.isEmpty()) o.log << "Es ist keine Optimierung ausgewählt";
+        return o;
+    }, [this](const Outcome& o) {
+        m_boosting = false;
+        m_log = o.log;
+        m_session = o.session;
+        if (!m_running) endBoost();   // Spiel wurde waehrenddessen beendet
+        emit boostChanged();
+    });
+}
+
+void GamingOptimizer::endBoost() {
+    if (m_session.isEmpty()) return;
+    const auto s = m_backup.revertSession(m_session);
+    m_session.clear();
+    m_log = s.problems.isEmpty() ? QStringList{"Alle temporären Optimierungen wurden zurückgesetzt"} : s.problems;
+    emit boostChanged();
+}
+} // namespace titan

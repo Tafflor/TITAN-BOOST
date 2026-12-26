@@ -1,0 +1,82 @@
+// Aufruf: ui_snapshot <Zielordner> <Breite> <Hoehe> [Seite ...]
+// Rendert Seiten mit echten Messwerten. Analysen laufen mit, geaendert oder geloescht wird nichts.
+#include "titan/ui/MainWindow.h"
+#include <QApplication>
+#include <QElapsedTimer>
+#include <QLineEdit>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <functional>
+using namespace titan;
+
+static void wait(int ms) { QEventLoop l; QTimer::singleShot(ms, &l, &QEventLoop::quit); l.exec(); }
+static void waitFor(int ms, const std::function<bool()>& done) { for (int t = 0; t < ms && !done(); t += 200) wait(200); wait(300); }
+
+int main(int argc, char** argv) {
+    QApplication qt(argc, argv);
+    ui::applyTheme(qt);
+    const QStringList args = qt.arguments();
+    if (args.size() < 4) return 2;
+    QDir().mkpath(args[1]);
+    QTemporaryDir data;   // eigene Datenbank, keine Vermischung mit echten Daten
+    // TITAN_UPDATE_TEST: Adresse eines lokalen Update-Servers. "update" und "install" pruefen damit den Ablauf.
+    Application app(data.path(), qEnvironmentVariable("TITAN_UPDATE_TEST"));
+    QString err;
+    if (!app.init(&err)) return 1;
+    ui::MainWindow w(app);
+    w.setAttribute(Qt::WA_DontShowOnScreen);
+    w.resize(args[2].toInt(), args[3].toInt());
+    w.show();
+    app.start();
+    const QStringList pages = args.size() > 4 ? args.mid(4) : w.pageIds();
+    auto* stack = w.findChild<QStackedWidget*>();
+    wait(pages.contains("dashboard") ? 5000 : 1500);
+    for (const auto& arg : pages) {   // "gaming:text" fuellt das erste Eingabefeld der Seite
+        const QString id = arg.section(':', 0, 0);
+        if (id == "update" || id == "install") {
+            waitFor(15000, [&] { return app.updater.state() >= Updater::UpToDate; });
+            printf("Zustand %d %s\n", app.updater.state(), qPrintable(app.updater.message()));
+            if (id == "install") {
+                const HANDLE running = CreateMutexW(nullptr, FALSE, L"TitanBoostTestInstance");   // Setup muss darauf warten
+                QEventLoop l;
+                QObject::connect(&app.updater, &Updater::quitRequested, &l, &QEventLoop::quit);
+                QTimer::singleShot(30000, &l, &QEventLoop::quit);
+                app.updater.install();
+                l.exec();
+                printf("Nach Installation: Zustand %d %s\n", app.updater.state(), qPrintable(app.updater.message()));
+                wait(4000);
+                CloseHandle(running);
+                return app.updater.state() == Updater::Installing ? 0 : 1;
+            }
+            w.open("dashboard");
+            wait(500);
+            w.grab().save(args[1] + "/update.png");
+            QTimer::singleShot(600, [&] { if (auto* d = QApplication::activeModalWidget()) { d->grab().save(args[1] + "/update_dialog.png"); d->close(); } });
+            for (auto* b : w.findChildren<QPushButton*>()) if (b->text().startsWith("Neues Update")) { b->click(); break; }
+            wait(300);
+            continue;
+        }
+        w.open(id);
+        auto* page = stack->currentWidget();
+        const auto click = [&](const QString& text) {
+            for (auto* b : page->findChildren<QAbstractButton*>()) if (b->text() == text) { b->click(); return b; }
+            return static_cast<QAbstractButton*>(nullptr);
+        };
+        if (id == "boost") { auto* b = click("BOOST"); waitFor(30000, [&] { return b->isEnabled(); }); }
+        else if (id == "cleaner") { auto* b = click("Analysieren"); waitFor(30000, [&] { return b->isEnabled(); }); }
+        else if (id == "network") { auto* b = click("Test starten"); waitFor(40000, [&] { return b->text() == "Test starten"; }); }
+        else if (id == "benchmark") for (int i = 0; i < 2; ++i) { auto* b = click("Benchmark starten"); waitFor(60000, [&] { return b->text() == "Benchmark starten"; }); }
+        else if (id == "storage") {   // "storage:SSD C:" misst das Laufwerk mit diesem Knopf
+            waitFor(5000, [&] { for (auto* b : page->findChildren<QPushButton*>()) if (b->text().startsWith("SSD") || b->text().startsWith("HDD")) return true; return false; });
+            QPushButton* go = nullptr;
+            for (auto* b : page->findChildren<QPushButton*>()) if (arg.contains(':') && b->text().startsWith(arg.section(':', 1))) go = b;
+            if (go) { QElapsedTimer t; t.start(); go->click(); waitFor(55000, [&] { return go->isEnabled(); }); printf("Messung %lld ms\n", t.elapsed()); }
+        }
+        else wait(id == "cpu" ? 5500 : 1500);
+        if (id != "storage" && arg.contains(':')) if (auto* e = page->findChild<QLineEdit*>()) { e->setText(arg.section(':', 1)); wait(300); }
+        w.grab().save(args[1] + "/" + id + ".png");
+        if (id == "storage") for (const char* tab : {"Größte Dateien", "Dateitypen"}) { click(tab); wait(300); w.grab().save(args[1] + "/storage_" + QString(tab).left(3) + ".png"); }
+        if (auto* s = qobject_cast<QScrollArea*>(page)) s->widget()->grab().save(args[1] + "/" + id + "_full.png");
+    }
+    return 0;
+}

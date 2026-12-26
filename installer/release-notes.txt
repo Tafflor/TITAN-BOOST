@@ -1,0 +1,4 @@
+• TITAN BOOST meldet jetzt neue Updates und installiert sie mit einem Klick
+• Neue Seite „Speicher“: zeigt wie TreeSize, was deine Laufwerke füllt
+• Reiniger für alle SSDs und HDDs, auch für Shader-Caches
+• Gaming Booster findet Epic-Spiele und hat eine Suche

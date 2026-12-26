@@ -1,0 +1,162 @@
+#include "titan/benchmark/BenchmarkEngine.h"
+#include "titan/benchmark/PerformanceAnalyzer.h"
+#include "titan/monitoring/Monitors.h"
+#include "titan/optimization/GameLibrary.h"
+#include "titan/optimization/NetworkAnalyzer.h"
+#include "titan/optimization/StartupManager.h"
+#include "titan/platform/ChangeHandlers.h"
+#include "titan/platform/ProcessService.h"
+#include "titan/platform/WinUtil.h"
+#include <QTemporaryDir>
+#include <QtTest>
+using namespace titan;
+
+class TestLogic : public QObject {
+    Q_OBJECT
+private slots:
+    void frameStats() {
+        std::vector<float> f(990, 10.f);
+        f.insert(f.end(), 10, 50.f);
+        const auto s = computeFrameStats(f);
+        QCOMPARE(s.frames, 1000ull);
+        QVERIFY(qAbs(s.avgMs - 10.4) < 0.001);
+        QVERIFY(qAbs(s.avgFps - 1000 / 10.4) < 0.01);
+        QVERIFY(qAbs(s.low1 - 20.0) < 0.001);
+        QVERIFY(qAbs(s.low01 - 20.0) < 0.001);
+        QCOMPARE(computeFrameStats({}).frames, 0ull);
+        QCOMPARE(computeFrameStats({0.f, -1.f}).frames, 0ull);
+    }
+    void compareRespectsNoise() {
+        BenchmarkRun a, b;
+        a.metrics = {{"x", "X", "u", true, 100, 1}, {"y", "Y", "u", true, 100, 1}, {"lat", "L", "ns", false, 80, 1}, {"n", "N", "u", true, 100, 12}, {"only", "O", "u", true, 5, 0}};
+        b.metrics = {{"x", "X", "u", true, 102, 1}, {"y", "Y", "u", true, 110, 1}, {"lat", "L", "ns", false, 100, 1}, {"n", "N", "u", true, 110, 1}};
+        const auto c = BenchmarkEngine::compare(a, b);
+        QCOMPARE(c.size(), 4);
+        QCOMPARE(c[0].verdict, Comparison::Noise);
+        QCOMPARE(c[1].verdict, Comparison::Better);
+        QCOMPARE(c[2].verdict, Comparison::Worse);     // hoehere Latenz ist schlechter
+        QVERIFY(c[2].changePercent < 0);
+        QCOMPARE(c[3].verdict, Comparison::Noise);     // grosse Streuung verdeckt 10 %
+    }
+    void median() {
+        const auto m = BenchmarkEngine::summarize({"k", "n", "u"}, {5, 1, 3});
+        QCOMPARE(m.value, 3.0);
+        QVERIFY(qAbs(m.spreadPercent - 133.33) < 0.01);
+    }
+    void gpuInstanceNames() {
+        auto g = parseGpuInstance("pid_4321_luid_0x00000001_0x0000D3F4_phys_0_eng_3_engtype_Compute_0");
+        QVERIFY(g);
+        QCOMPARE(g->pid, 4321u);
+        QCOMPARE(g->luid, 0x10000D3F4ull);
+        QCOMPARE(g->engine, 3);
+        QCOMPARE(g->type, QString("Compute_0"));
+        g = parseGpuInstance("luid_0x00000000_0x0000D3F4_phys_0");
+        QVERIFY(g && g->luid == 0xD3F4 && g->engine == -1);
+        QVERIFY(!parseGpuInstance("unsinn"));
+    }
+    void vdf() {
+        const auto kv = GameLibrary::parseVdf("\"libraryfolders\"\n{\n \"0\"\n {\n  \"path\"\t\t\"D:\\\\Steam Lib\"\n  \"label\"\t\"\"\n }\n}");
+        QVERIFY(kv.contains(qMakePair(QString("path"), QString("D:\\Steam Lib"))));
+    }
+    void epicBothFormats() {
+        QTemporaryDir d;
+        const auto put = [&](const QString& rel, const QByteArray& data) {
+            QDir().mkpath(QFileInfo(d.filePath(rel)).path());
+            QFile f(d.filePath(rel));
+            QVERIFY(f.open(QIODevice::WriteOnly) && f.write(data) == data.size());
+        };
+        const auto line = [&](const char* id, const char* extra, const QString& dir, const char* exe) {
+            return QString(R"({"installationId":"%1","itemId":"i%1","artifactId":"a%1",%2"dir":"%3","launchExecutable":"%4"})").arg(id, extra, d.filePath(dir), exe).toUtf8() + "\n";
+        };
+        for (const char* exe : {"rl/Binaries/Launcher.exe", "ue/Editor.exe", "alt/alt.exe", "neu/neu.exe"}) put(exe, "x");
+        put("l/installations.jsonl", "{\"version\":1}\n" + line("1", "\"namespace\":\"n\",", "gibtsnicht", "Binaries/Launcher.exe") + line("1", "\"namespace\":\"n\",", "rl", "Binaries/Launcher.exe")
+            + line("2", "\"namespace\":\"ue\",", "ue", "Editor.exe") + line("3", "\"parentInstallationId\":\"1\",", "rl", "Binaries/Launcher.exe")
+            + line("4", "", "weg", "weg.exe") + line("5", "", "neu", "neu.exe") + "{kaputt\n");
+        put("l/cache/prod/catalog-cache.json", R"({"items":{"i1":{"item":{"title":"Rocket League"}}}})");
+        put("m/a.item", QString(R"({"AppName":"Alt","DisplayName":"Altes Spiel","InstallLocation":"%1","LaunchExecutable":"alt.exe"})").arg(d.filePath("alt")).toUtf8());
+        put("m/b.item", QString(R"({"AppName":"a1","DisplayName":"Doppelt","InstallLocation":"%1","LaunchExecutable":"Binaries/Launcher.exe"})").arg(d.filePath("rl")).toUtf8());
+        const auto l = GameLibrary::epicGames(d.filePath("m"), d.filePath("l"));
+        QStringList names;
+        for (const auto& g : l) names << g.name;
+        QCOMPARE(names, (QStringList{"Rocket League", "neu", "Altes Spiel"}));   // ohne Katalogeintrag gilt der Ordnername
+        QCOMPARE(l[0].id, QString("epic:a1"));
+        QVERIFY(GameLibrary::epicGames({}, d.filePath("leer")).isEmpty());
+    }
+    void gameSearch() {
+        const Game g{"epic:Sugar", QString::fromUtf8("Rocket League®"), "Epic Games", "D:/x", {}};
+        for (const char* q : {"", "rocket", "rocketleague", "ROCKET league", "epic rocket", "league  "}) QVERIFY2(GameLibrary::matches(g, q), q);
+        for (const char* q : {"fortnite", "steam rocket"}) QVERIFY2(!GameLibrary::matches(g, q), q);
+        QVERIFY(GameLibrary::matches({"x", QString::fromUtf8("Pokémon"), "Steam", {}, {}}, "pokemon"));
+    }
+    void gameProcess() {
+        const Game g{"steam:1", "Spiel", "Steam", "D:/Games/Foo", {}};
+        win::ProcessInfo launcher, game, other;
+        launcher.pid = 1; launcher.name = "FooLauncher.exe"; launcher.path = "D:\\Games\\Foo\\FooLauncher.exe"; launcher.workingSet = 900;
+        game.pid = 2; game.name = "foo.exe"; game.path = "D:\\Games\\Foo\\bin\\foo.exe"; game.workingSet = 500;
+        other.pid = 3; other.name = "x.exe"; other.path = "D:\\Games\\FooBar\\x.exe"; other.workingSet = 5000;
+        const auto p = GameLibrary::findProcess(g, {launcher, game, other});
+        QVERIFY(p);
+        QCOMPARE(p->pid, 2u);
+        const Game manual{"manual:1", "M", "Manuell", "D:/Games", "D:/Games/m.exe"};
+        QVERIFY(!GameLibrary::findProcess(manual, {launcher, game, other}));
+    }
+    void protectedProcesses() {
+        const QString w = "C:/Windows";
+        QVERIFY(!win::protectionReason("lsass.exe", "", w).isEmpty());
+        QVERIFY(!win::protectionReason("MsMpEng.exe", "C:\\ProgramData\\x\\MsMpEng.exe", w).isEmpty());
+        QVERIFY(!win::protectionReason("EasyAntiCheat.exe", "C:\\Games\\EasyAntiCheat.exe", w).isEmpty());
+        QVERIFY(!win::protectionReason("foo.exe", "c:\\windows\\System32\\foo.exe", w).isEmpty());
+        QVERIFY(win::protectionReason("foo.exe", "C:\\WindowsFake\\foo.exe", w).isEmpty());
+        QVERIFY(win::protectionReason("spotify.exe", "C:\\Apps\\spotify.exe", w).isEmpty());
+    }
+    void registryAllowList() {
+        const QString ap = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\";
+        QVERIFY(RegistryValueHandler::isAllowed("HKCU|" + ap + "Run|Foo"));
+        QVERIFY(RegistryValueHandler::isAllowed("HKLM|" + ap + "Run32|Foo"));
+        QVERIFY(RegistryValueHandler::isAllowed("HKCU|Software\\Microsoft\\GameBar|AutoGameModeEnabled"));
+        QVERIFY(!RegistryValueHandler::isAllowed("HKCU|Software\\Microsoft\\GameBar|Anderes"));
+        QVERIFY(!RegistryValueHandler::isAllowed("HKCU|Software\\Microsoft\\Windows\\CurrentVersion\\Run|Fremd"));
+        QVERIFY(!RegistryValueHandler::isAllowed("HKLM|SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters|TcpAckFrequency"));
+        QVERIFY(!RegistryValueHandler::isAllowed("HKCU|" + ap + "Run|"));
+        RegistryValueHandler h;
+        QCOMPARE(h.write("HKCU|Software\\TitanTest|X", RegistryValueHandler::dword(1)).code, Result::Code::NotAllowed);
+    }
+    void startupState() {
+        QVERIFY(StartupManager::approvedMeansEnabled({}));
+        QVERIFY(StartupManager::approvedMeansEnabled(QByteArray::fromHex("020000000000000000000000")));
+        QVERIFY(StartupManager::approvedMeansEnabled(QByteArray::fromHex("060000000000000000000000")));
+        QVERIFY(!StartupManager::approvedMeansEnabled(QByteArray::fromHex("030000001122334455667788")));
+        StartupItem i;
+        i.changeKind = "registry";
+        for (bool on : {true, false})
+            QCOMPARE(StartupManager::approvedMeansEnabled(QByteArray::fromBase64(StartupManager::stateValue(i, on)["data"].toString().toLatin1())), on);
+    }
+    void commandLines() {
+        QTemporaryDir d;
+        const QString exe = QDir::toNativeSeparators(d.path() + "/mit leer zeichen.exe");
+        QFile f(exe);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.close();
+        QCOMPARE(win::exeFromCommand("\"" + exe + "\" --min"), exe);
+        QCOMPARE(win::exeFromCommand(exe + " --min"), exe);
+        QCOMPARE(win::exeFromCommand("C:\\fehlt\\a b.exe /x"), QString("C:\\fehlt\\a b.exe"));
+    }
+    void networkEvaluation() {
+        PingStats gw, net;
+        gw.sent = gw.received = 10; gw.times.assign(10, 1.0);
+        net.sent = 30; net.received = 27; net.times.assign(27, 20.0);
+        auto f = NetworkAnalyzer::evaluate(gw, net, 12.0, false);
+        QVERIFY(std::any_of(f.begin(), f.end(), [](const auto& x) { return !x.ok && x.title.contains("Paketverlust"); }));
+        // Router ohne Ping-Antwort ist bei funktionierendem Internet kein Fehler
+        gw = {}; gw.sent = 10; net.sent = 27;
+        f = NetworkAnalyzer::evaluate(gw, net, 12.0, false);
+        QVERIFY(std::all_of(f.begin(), f.end(), [](const auto& x) { return x.ok; }));
+        net = {}; net.sent = 30;
+        f = NetworkAnalyzer::evaluate(gw, net, std::nullopt, false);
+        QVERIFY(!f.first().ok);
+        net.times = {10, 20, 10};
+        QCOMPARE(net.jitter(), 10.0);
+    }
+};
+QTEST_GUILESS_MAIN(TestLogic)
+#include "test_logic.moc"

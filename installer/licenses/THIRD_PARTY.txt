@@ -1,0 +1,13 @@
+TITAN BOOST verwendet folgende Komponenten:
+
+Qt 6.8.3 (Core, Gui, Widgets, Sql, Concurrent)
+  Copyright (C) The Qt Company Ltd. und weitere Beitragende
+  Lizenz: GNU LGPL Version 3, siehe LGPL-3.0.txt und GPL-3.0.txt
+  Quellcode: https://download.qt.io/official_releases/qt/6.8/6.8.3/
+  Qt ist dynamisch gelinkt. Die Qt6*.dll-Dateien und Plugins im Programmordner
+  duerfen durch eigene, kompatible Fassungen ersetzt werden.
+
+SQLite (im Qt-Plugin qsqlite enthalten): Public Domain
+
+Microsoft Visual C++ Runtime
+  Weitergabe nach den Lizenzbedingungen von Microsoft Visual Studio 2022
