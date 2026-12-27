@@ -21,14 +21,16 @@ QList<Item> fromHardware(const Hardware& h);
 std::optional<Item> fromGame(double avgFps, std::optional<double> gpuLoad, std::optional<double> cpuLoad, int hz);
 }
 
-/// Misst die Wirkung des Boosts ehrlich: ohne, mit, ohne, mit. Zaehlt nur Zeit, in der das Spiel im Vordergrund ist.
+/// Misst die Wirkung des Boosts ehrlich: sechs Vergleiche ohne/mit, die Reihenfolge wechselt. Zaehlt nur Zeit, in der das Spiel im Vordergrund ist.
 class BoostMeter : public QObject {
     Q_OBJECT
 public:
     enum State { Idle, Running, Done, Aborted };
-    struct Result { FrameStats off, on; double percent = 0; bool clear = false; };
-    static constexpr double kSettleMs = 2000, kPhaseMs = 10000;
-    static constexpr int kPhases = 4;
+    struct Result { FrameStats off, on; double percent = 0; bool clear = false, same = false; };   ///< clear: eindeutiger Unterschied, same: verlaesslich fast gleich
+    static constexpr double kEnterMs = 10000, kSettleMs = 2000, kPhaseMs = 10000;   ///< kEnterMs: Wartezeit nach jedem Wechsel ins Spiel
+    static constexpr int kPairs = 6, kPhases = 2 * kPairs;
+    /// ohne, mit, mit, ohne, ohne, mit, ... damit ein Trend im Spielverlauf keine Seite bevorzugt.
+    static constexpr bool withBoost(int phase) { return (phase % 2 == 1) != (phase / 2 % 2 == 1); }
     BoostMeter(std::function<void(bool)> setBoost, std::function<bool()> boosted, QObject* parent = nullptr)
         : QObject(parent), m_set(std::move(setBoost)), m_boosted(std::move(boosted)) {}
     void start();
@@ -47,7 +49,7 @@ private:
     State m_state = Idle;
     QString m_reason;
     int m_phase = 0;
-    double m_ms = 0;
+    double m_ms = 0, m_wait = 0;
     bool m_before = false;
     std::vector<float> m_frames[kPhases];
     Result m_result;

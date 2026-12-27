@@ -1,3 +1,8 @@
+# 1.9.2
+- Measure boost effect: The measurement now compares six times instead of twice and takes about 2.5 minutes. This makes the result much more reliable.
+- Clear results: If the FPS vary too much, the app now says so openly and no longer shows a misleading number.
+- Calm start: After every switch into the game, the measurement waits 10 seconds so that stutters while loading do not count.
+
 # 1.9.1
 - Roblox: The Gaming Booster now detects Roblox by itself, whether from the website or the Microsoft Store.
 

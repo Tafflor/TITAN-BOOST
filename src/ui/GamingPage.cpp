@@ -214,7 +214,7 @@ private:
         m_measure->setText(measuring ? tx("Messung abbrechen") : tx("Boost-Wirkung messen"));
         m_measure->setEnabled(measuring || (g.gameRunning() && fpsOk));
         m_effect->setText(app.meter.state() != BoostMeter::Idle ? app.meter.text() : !fpsOk ? app.fps.statusText()
-                          : tx("Dauert etwa 50 Sekunden und vergleicht zweimal ohne und mit Boost. Bleib dabei in der gleichen Spielszene."));
+                          : tx("Dauert etwa 2,5 Minuten und vergleicht sechsmal ohne und mit Boost. Bleib dabei in der gleichen, ruhigen Spielszene."));
         if (m_plan->count()) m_plan->setCurrentIndex(std::max(0, m_plan->findData(app.settings.gamingPowerPlan())));
         const auto n = app.settings.backgroundPrograms().size();
         m_bg->setText(n ? QString(tx("%1 ausgewählt …")).arg(n) : tx("Auswählen …"));

@@ -80,10 +80,11 @@ void BoostMeter::start() {
     m_before = m_boosted();
     m_phase = 0;
     m_ms = 0;
+    m_wait = kEnterMs;
     m_result = {};
     for (auto& f : m_frames) f.clear();
     m_state = Running;
-    m_set(false);
+    m_set(withBoost(0));
     emit changed();
 }
 
@@ -99,31 +100,46 @@ int BoostMeter::percentDone() const { return int(100 * (m_phase + std::min(1.0, 
 
 void BoostMeter::add(const std::vector<float>& frames, bool foreground) {
     if (m_state != Running) return;
-    const bool want = m_phase % 2 == 1;
+    if (!foreground) m_wait = kEnterMs;   // nach der Rueckkehr laedt das Spiel oft nach und ruckelt
+    const bool want = withBoost(m_phase);
     if (m_boosted() != want) { m_set(want); return; }
     if (!foreground) return;   // im Hintergrund drosseln viele Spiele ihre FPS
     for (float f : frames) {
         if (!(f > 0)) continue;
+        if (m_wait > 0) { m_wait -= f; continue; }
         m_ms += f;
         if (m_ms > kSettleMs) m_frames[m_phase].push_back(f);
     }
     if (m_ms >= kSettleMs + kPhaseMs) {
         m_ms = 0;
         if (++m_phase == kPhases) {
-            const auto join = [&](int a, int b) { auto v = m_frames[a]; v.insert(v.end(), m_frames[b].begin(), m_frames[b].end()); return computeFrameStats(v); };
-            const auto gain = [&](int off, int on) { return computeFrameStats(m_frames[on]).avgFps / computeFrameStats(m_frames[off]).avgFps * 100 - 100; };
-            m_result.off = join(0, 2);
-            m_result.on = join(1, 3);
+            std::vector<float> off, on;
+            double gain[kPairs], mean = 0, var = 0;
+            for (int p = 0; p < kPhases; ++p) {
+                auto& all = withBoost(p) ? on : off;
+                all.insert(all.end(), m_frames[p].begin(), m_frames[p].end());
+            }
+            for (int i = 0; i < kPairs; ++i) {
+                const double a = computeFrameStats(m_frames[2 * i]).avgFps, b = computeFrameStats(m_frames[2 * i + 1]).avgFps;
+                gain[i] = (withBoost(2 * i) ? a / b : b / a) * 100 - 100;
+                mean += gain[i] / kPairs;
+            }
+            for (const double g : gain) var += (g - mean) * (g - mean) / (kPairs - 1);
+            m_result.off = computeFrameStats(std::move(off));
+            m_result.on = computeFrameStats(std::move(on));
             m_result.percent = m_result.on.avgFps / m_result.off.avgFps * 100 - 100;
-            // Eindeutig nur, wenn beide Paare in dieselbe Richtung zeigen.
-            m_result.clear = std::abs(m_result.percent) >= 2 && gain(0, 1) * gain(2, 3) > 0;
+            // 95-%-Bereich des mittleren Gewinns (t-Verteilung, 5 Freiheitsgrade). Eindeutig nur, wenn er die Null nicht enthaelt.
+            static_assert(kPairs == 6);
+            const double margin = 2.571 * std::sqrt(var / kPairs);
+            m_result.clear = std::abs(m_result.percent) >= 2 && std::abs(mean) > margin && mean * m_result.percent > 0;
+            m_result.same = !m_result.clear && std::abs(mean) + margin < 3;
             m_state = Done;
             m_set(m_before);
             emit changed();
             emit finished();
             return;
         }
-        m_set(m_phase % 2 == 1);
+        m_set(withBoost(m_phase));
     }
     emit changed();
 }
@@ -132,10 +148,12 @@ QString BoostMeter::text() const {
     if (m_state == Running) return QString(tx("Messung läuft, %1 %. Spiel einfach weiter. Gezählt wird nur, solange das Spiel im Vordergrund ist.")).arg(percentDone());
     if (m_state == Aborted) return m_reason;
     if (m_state != Done) return {};
+    if (m_result.same) return tx("Der Boost macht hier kaum einen Unterschied.");
+    if (!m_result.clear) return tx("Kein eindeutiges Ergebnis, die FPS haben zu stark geschwankt. Bitte in einer ruhigen Szene wiederholen, am besten im Übungsmodus.");
     const auto fps = [](double v) { return formatNumber(v, 0); };
     const double d = m_result.on.avgFps - m_result.off.avgFps;
     return QString(tx("Ohne Boost %1 FPS, mit Boost %2 FPS (%3%4 FPS). Langsamste 1 %: %5 → %6 FPS.\n"))
                .arg(fps(m_result.off.avgFps), fps(m_result.on.avgFps), d >= 0 ? "+" : "−", formatNumber(std::abs(d), 1), fps(m_result.off.low1), fps(m_result.on.low1))
-        + (!m_result.clear ? tx("Der Unterschied liegt im Rahmen der Messschwankung.") : d > 0 ? tx("Der Boost hilft hier messbar.") : tx("Der Boost bremst hier. Spiele dieses Spiel besser ohne."));
+        + (d > 0 ? tx("Der Boost hilft hier messbar.") : tx("Der Boost bremst hier. Spiele dieses Spiel besser ohne."));
 }
 } // namespace titan

@@ -1,3 +1,8 @@
+# 1.9.2
+- Boost-Wirkung messen: Die Messung vergleicht jetzt sechsmal statt zweimal und dauert etwa 2,5 Minuten. So ist das Ergebnis deutlich verlässlicher.
+- Klare Ergebnisse: Schwanken die FPS zu stark, sagt die App das jetzt offen und zeigt keine irreführende Zahl mehr.
+- Ruhiger Start: Nach jedem Wechsel ins Spiel wartet die Messung 10 Sekunden, damit Ruckler beim Nachladen nicht mitzählen.
+
 # 1.9.1
 - Roblox: Der Gaming Booster erkennt Roblox jetzt von selbst, egal ob von der Website oder aus dem Microsoft Store.
 

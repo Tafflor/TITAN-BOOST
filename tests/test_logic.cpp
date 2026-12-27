@@ -101,7 +101,27 @@ private slots:
         QVERIFY(m.result().clear && qAbs(m.result().off.avgFps - 200) < 0.5 && qAbs(m.result().on.avgFps - 250) < 0.5);
         QVERIFY(boosted);   // Ausgangszustand wieder da
         run(5.f, 4.97f);
-        QVERIFY(!m.result().clear && m.text().contains("Messschwankung"));
+        QVERIFY(!m.result().clear && m.result().same && m.text().contains("kaum einen Unterschied"));
+        // Wie bei Simon: mal schneller, mal langsamer. Dann darf keine FPS-Differenz erscheinen.
+        const auto phases = [&](auto frameMs) {
+            m.start();
+            for (int i = 0; i < 100000 && m.state() == BoostMeter::Running; ++i) { const float t = frameMs(m.percentDone() * BoostMeter::kPhases / 100, boosted); m.add(std::vector<float>(size_t(1000 / t), t), true); }
+        };
+        phases([](int phase, bool on) { return !on ? 5.f : phase / 2 % 2 ? 4.f : 8.f; });
+        QVERIFY(m.state() == BoostMeter::Done && !m.result().clear && !m.result().same);
+        QVERIFY(m.text().contains("Kein eindeutiges Ergebnis") && !m.text().contains("%") && !m.text().contains(QChar(0x2212)));
+        // Das Spiel wird stetig langsamer, der Boost bewirkt nichts.
+        phases([](int phase, bool) { return 5.f + 0.2f * float(phase); });
+        QVERIFY(m.state() == BoostMeter::Done && !m.result().clear);
+        // Ruckler direkt nach jedem Wechsel ins Spiel zaehlen nicht.
+        m.start();
+        m.add(std::vector<float>(90, 100.f), true);
+        QCOMPARE(m.percentDone(), 0);
+        m.add({}, false);
+        m.add(std::vector<float>(90, 100.f), true);
+        QCOMPARE(m.percentDone(), 0);
+        for (int i = 0; i < 1000 && m.state() == BoostMeter::Running; ++i) m.add(std::vector<float>(200, 5.f), true);
+        QVERIFY(m.state() == BoostMeter::Done && m.result().off.low1 > 150);
         run(4.f, 5.f);
         QVERIFY(m.result().clear && m.result().percent < 0 && m.text().contains("bremst"));
         boosted = false;

@@ -104,7 +104,8 @@ Prozessor, RAM oder ein FPS-Limit bremst (|Processor, RAM or an FPS limit is hol
 Die Grafikkarte hat noch Luft. Hier helfen der Boost, voller RAM-Takt und weniger Programme im Hintergrund.|The graphics card has headroom. The boost, full RAM speed and fewer background programs help here.
 Messung läuft, %1 %. Spiel einfach weiter. Gezählt wird nur, solange das Spiel im Vordergrund ist.|Measuring, %1 %. Just keep playing. Only the time while the game is in the foreground counts.
 Ohne Boost %1 FPS, mit Boost %2 FPS (%3%4 FPS). Langsamste 1 %: %5 → %6 FPS.\n|Without boost %1 FPS, with boost %2 FPS (%3%4 FPS). Slowest 1 %: %5 → %6 FPS.\n
-Der Unterschied liegt im Rahmen der Messschwankung.|The difference is within the measuring variation.
+Der Boost macht hier kaum einen Unterschied.|The boost makes hardly any difference here.
+Kein eindeutiges Ergebnis, die FPS haben zu stark geschwankt. Bitte in einer ruhigen Szene wiederholen, am besten im Übungsmodus.|No clear result, the FPS varied too much. Please repeat in a calm scene, ideally in practice mode.
 Der Boost hilft hier messbar.|The boost helps measurably here.
 Der Boost bremst hier. Spiele dieses Spiel besser ohne.|The boost slows things down here. Better play this game without it.
 Manuell|Manual
@@ -405,7 +406,7 @@ Der Boost startet automatisch mit dem nächsten Spiel.|The boost starts automati
 Starte ein Spiel aus der Liste, es wird automatisch erkannt.|Start a game from the list and it will be detected automatically.
 Boost beenden|Stop boost
 Messung abbrechen|Cancel measurement
-Dauert etwa 50 Sekunden und vergleicht zweimal ohne und mit Boost. Bleib dabei in der gleichen Spielszene.|Takes about 50 seconds and compares twice without and with boost. Stay in the same game scene.
+Dauert etwa 2,5 Minuten und vergleicht sechsmal ohne und mit Boost. Bleib dabei in der gleichen, ruhigen Spielszene.|Takes about 2.5 minutes and compares six times without and with boost. Stay in the same calm game scene.
 %1 ausgewählt …|%1 selected …
 Auto-Boost für |Auto boost for 
 %1 Spiele|%1 games
