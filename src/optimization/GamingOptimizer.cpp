@@ -26,7 +26,7 @@ QList<win::ProcessInfo> busyBackground(QList<win::ProcessInfo> all, const win::P
     const QString dir = gameDir.isEmpty() ? QString() : QDir::cleanPath(QDir::fromNativeSeparators(gameDir)).toLower() + "/";
     all.removeIf([&](const win::ProcessInfo& p) {
         const QString n = p.name.toLower();
-        return p.isProtected || p.cpuPercent < 1.0 || p.pid == game.pid || p.pid == GetCurrentProcessId() || p.parentPid == game.pid || n == game.name.toLower() || keep.contains(n)
+        return p.isProtected || win::hasOwnAntiCheat(p.name) || p.cpuPercent < 1.0 || p.pid == game.pid || p.pid == GetCurrentProcessId() || p.parentPid == game.pid || n == game.name.toLower() || keep.contains(n)
             || (!dir.isEmpty() && QDir::fromNativeSeparators(p.path).toLower().startsWith(dir));
     });
     std::sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.cpuPercent > b.cpuPercent; });
@@ -126,7 +126,7 @@ void GamingOptimizer::boostNow() {
             else apply("powerplan", "active", tx("Energieprofil „") + name + tx("“ für die Spielzeit"), PowerPlanHandler::plan(plan));
         }
         const auto procs = sampler->sample();
-        bool antiCheat = false;
+        bool antiCheat = win::hasOwnAntiCheat(game.name);
         for (const auto& p : procs) antiCheat |= win::isAntiCheat(p.name);
         if (raise) {
             if (antiCheat) o.log << tx("• Spielpriorität bleibt unverändert, weil ein Anti-Cheat aktiv ist");
@@ -139,7 +139,7 @@ void GamingOptimizer::boostNow() {
                     apply("priority", ProcessPriorityHandler::makeTarget(p.pid, p.created, p.name),
                           QString(tx("%1 zurückgestellt (%2 % CPU)")).arg(p.name).arg(p.cpuPercent, 0, 'f', 1), ProcessPriorityHandler::level(ProcessPriorityHandler::BelowNormal));
         for (const auto& p : procs)
-            if (!p.isProtected && p.pid != game.pid && names.contains(p.name.toLower()))
+            if (!p.isProtected && !win::hasOwnAntiCheat(p.name) && p.pid != game.pid && names.contains(p.name.toLower()))
                 apply("priority", ProcessPriorityHandler::makeTarget(p.pid, p.created, p.name),
                       tx("Priorität von ") + p.name + tx(" gesenkt"), ProcessPriorityHandler::level(ProcessPriorityHandler::BelowNormal));
         if (o.log.isEmpty()) o.log << tx("Es ist keine Optimierung ausgewählt");

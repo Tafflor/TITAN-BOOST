@@ -1,3 +1,6 @@
+# 1.9.1
+- Roblox: The Gaming Booster now detects Roblox by itself, whether from the website or the Microsoft Store.
+
 # 1.9.0
 - Game reports on the left: All saved rounds now have their own list. You see the ten newest at a glance.
 - Light theme: Switch between dark and light in the settings.

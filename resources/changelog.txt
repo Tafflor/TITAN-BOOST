@@ -1,3 +1,6 @@
+# 1.9.1
+- Roblox: Der Gaming Booster erkennt Roblox jetzt von selbst, egal ob von der Website oder aus dem Microsoft Store.
+
 # 1.9.0
 - Spielberichte links: Alle gespeicherten Runden stehen jetzt in einer eigenen Leiste. Die zehn neuesten siehst du auf einen Blick.
 - Helles Design: In den Einstellungen wechselst du zwischen dunkel und hell.

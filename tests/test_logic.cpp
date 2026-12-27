@@ -235,6 +235,32 @@ private slots:
         const Game manual{"manual:1", "M", "Manuell", "D:/Games", "D:/Games/m.exe"};
         QVERIFY(!GameLibrary::findProcess(manual, {launcher, game, other}));
     }
+    void roblox() {
+        QTemporaryDir d;
+        const auto file = [&](const QString& p) { QDir().mkpath(QFileInfo(d.filePath(p)).path()); QFile f(d.filePath(p)); QVERIFY(f.open(QIODevice::WriteOnly)); };
+        QVERIFY(GameLibrary::robloxDir(d.path()).isEmpty());
+        file("Roblox/Versions/version-a/RobloxStudioBeta.exe");   // nur Studio ist kein Spiel
+        QVERIFY(GameLibrary::robloxDir(d.path()).isEmpty());
+        file("Bloxstrap/Versions/version-b/RobloxPlayerBeta.exe");
+        QCOMPARE(GameLibrary::robloxDir(d.path()), QDir::cleanPath(d.filePath("Bloxstrap")));
+        file("Roblox/Versions/version-c/RobloxPlayerBeta.exe");
+        QCOMPARE(GameLibrary::robloxDir(d.path()), QDir::cleanPath(d.filePath("Roblox")));
+
+        const Game g{"roblox", "Roblox", "Roblox", d.filePath("Roblox"), {}};
+        win::ProcessInfo studio, tray, player;
+        studio.pid = 1; studio.name = "RobloxStudioBeta.exe"; studio.path = d.filePath("Roblox/Versions/version-a/RobloxStudioBeta.exe"); studio.hasWindow = true;
+        tray.pid = 2; tray.name = "RobloxPlayerBeta.exe"; tray.path = d.filePath("Roblox/Versions/version-c/RobloxPlayerBeta.exe");
+        player = tray; player.pid = 3; player.hasWindow = true; player.path = "C:/Program Files/WindowsApps/ROBLOXCorporation.RobloxGDK_9/RobloxPlayerBeta.exe";
+        QVERIFY(!GameLibrary::findProcess(g, {studio, tray}));   // geschlossen, laeuft nur im Infobereich weiter
+        const auto p = GameLibrary::findProcess(g, {studio, tray, player});
+        QVERIFY(p && p->pid == 3u);
+        QVERIFY(win::hasOwnAntiCheat("robloxplayerbeta.exe") && !win::hasOwnAntiCheat("RocketLeague.exe"));
+        // Auch als Hintergrundprogramm eines anderen Spiels bleibt Roblox unangetastet.
+        player.cpuPercent = 20;
+        win::ProcessInfo other;
+        other.pid = 9; other.name = "game.exe";
+        QVERIFY(busyBackground({player}, other, {}).isEmpty());
+    }
     void protectedProcesses() {
         const QString w = "C:/Windows";
         QVERIFY(!win::protectionReason("lsass.exe", "", w).isEmpty());

@@ -33,8 +33,7 @@ private slots:
         const auto running = win::ProcessSampler().sample();
         bool antiCheat = false;
         for (const auto& p : running) antiCheat |= win::isAntiCheat(p.name);
-        for (const auto& x : app.library.detect())
-            if (GameLibrary::findProcess(x, running)) QSKIP(qPrintable(x.name + " laeuft gerade."));
+        app.library.searchInstalled = false;   // ein gerade laufendes echtes Spiel stoert den Test nicht
         QVERIFY(app.library.addManual("Testspiel 2", game));
         QSignalSpy started(&app.gaming, &GamingOptimizer::gameStarted), ended(&app.gaming, &GamingOptimizer::gameEnded);
         QProcess g;
@@ -76,8 +75,7 @@ private slots:
         app.settings.setBackgroundPrograms({"titantestbg.exe"});
         // Laeuft ein echtes Spiel, wuerde der Test dessen Prozess anfassen.
         const auto running = win::ProcessSampler().sample();
-        for (const auto& x : app.library.detect())
-            if (GameLibrary::findProcess(x, running)) QSKIP(qPrintable(x.name + " laeuft gerade."));
+        app.library.searchInstalled = false;   // ein gerade laufendes echtes Spiel stoert den Test nicht
         QVERIFY(app.library.addManual("Testspiel", game));
         QSignalSpy started(&app.gaming, &GamingOptimizer::gameStarted), ended(&app.gaming, &GamingOptimizer::gameEnded), saved(&app, &Application::sessionSaved), report(&app, &Application::gameReport);
 

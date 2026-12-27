@@ -139,7 +139,7 @@ static Result openProcess(const QString& target, DWORD access, win::UniqueHandle
     const QString name = target.section(':', 2);
     if (const quint64 now = win::processCreationTime(pid); !now || now != created)
         return Result::fail(tx("Der Prozess läuft nicht mehr."), Result::Code::Gone);
-    if (win::isAntiCheat(name)) return Result::fail(tx("Anti-Cheat-Prozesse werden nie verändert."), Result::Code::NotAllowed);
+    if (win::isAntiCheat(name) || win::hasOwnAntiCheat(name)) return Result::fail(tx("Anti-Cheat-Prozesse werden nie verändert."), Result::Code::NotAllowed);
     h = win::makeHandle(OpenProcess(access, FALSE, pid));
     return h ? Result::success() : fromWin32(GetLastError());
 }

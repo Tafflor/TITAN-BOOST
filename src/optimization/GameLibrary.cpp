@@ -10,6 +10,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QUuid>
+#include <appmodel.h>
 
 namespace titan {
 namespace {
@@ -57,7 +58,36 @@ void addUbisoft(QList<Game>& out) {
         out << Game{"ubisoft:" + id, QFileInfo(path).fileName(), "Ubisoft", path, {}};
     }
 }
+const QString kRobloxId = "roblox", kRobloxExe = "RobloxPlayerBeta.exe";
+/// Installationsordner der Roblox-App aus dem Microsoft Store.
+QString robloxStoreDir() {
+    UINT32 count = 0, length = 0;
+    const wchar_t* family = L"ROBLOXCorporation.RobloxGDK_55nm5eh3cm0pr";
+    if (GetPackagesByPackageFamily(family, &count, nullptr, &length, nullptr) != ERROR_INSUFFICIENT_BUFFER || !count) return {};
+    std::vector<PWSTR> names(count);
+    std::vector<wchar_t> buffer(length);
+    if (GetPackagesByPackageFamily(family, &count, names.data(), &length, buffer.data()) != ERROR_SUCCESS || !count) return {};
+    wchar_t path[1024];
+    UINT32 n = UINT32(std::size(path));
+    return GetPackagePathByFullName(names[0], &n, path) == ERROR_SUCCESS ? normal(QString::fromWCharArray(path)) : QString();
+}
+void addRoblox(QList<Game>& out) {
+    QString dir = GameLibrary::robloxDir(win::expandEnv("%LOCALAPPDATA%"));
+    if (dir.isEmpty()) dir = robloxStoreDir();
+    if (!dir.isEmpty()) out << Game{kRobloxId, "Roblox", "Roblox", dir, {}};
+}
 } // namespace
+
+QString GameLibrary::robloxDir(const QString& local) {
+    // Der Versionsordner wechselt mit jedem Roblox-Update, deshalb zaehlt der Ordner darueber.
+    for (const char* name : {"Roblox", "Bloxstrap", "Fishstrap"}) {
+        const QString root = normal(local + "/" + name);
+        const QDir versions(root + "/Versions");
+        for (const auto& v : versions.entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+            if (QFileInfo(versions.filePath(v) + "/" + kRobloxExe).isFile()) return root;
+    }
+    return {};
+}
 
 QList<QPair<QString, QString>> GameLibrary::parseVdf(const QString& text) {
     static const QRegularExpression re(R"re("((?:[^"\\]|\\.)*)"[ \t]+"((?:[^"\\]|\\.)*)")re");
@@ -82,6 +112,12 @@ std::optional<win::ProcessInfo> GameLibrary::findProcess(const Game& g, const QL
     const QString prefix = normal(g.directory).toLower() + "/", exe = normal(g.executable).toLower();
     std::optional<win::ProcessInfo> best;
     for (const auto& p : procs) {
+        if (g.id == kRobloxId) {
+            // Ueber den Namen, das gilt fuer jede Version und Quelle. Roblox bleibt nach dem Schliessen
+            // im Infobereich aktiv, deshalb zaehlt nur ein Prozess mit sichtbarem Fenster.
+            if (p.hasWindow && !p.name.compare(kRobloxExe, Qt::CaseInsensitive) && (!best || p.workingSet > best->workingSet)) best = p;
+            continue;
+        }
         if (p.path.isEmpty()) continue;
         const QString path = normal(p.path).toLower();
         const bool exact = !g.executable.isEmpty() && path == exe;
@@ -153,12 +189,15 @@ QStringList GameLibrary::steamLibraries() {
 
 QList<Game> GameLibrary::detect() const {
     QList<Game> out;
-    addSteam(out);
-    const QString epic = win::regString(HKEY_CURRENT_USER, "Software\\Epic Games\\EpicGamesLauncher", "AppDataPath").value_or(QString());
-    out << epicGames(win::expandEnv("%ProgramData%") + "/Epic/EpicGamesLauncher/Data/Manifests",
-                     QFileInfo::exists(epic + "/installations.jsonl") ? epic : win::expandEnv("%LOCALAPPDATA%") + "/com.epicgames.eglv2");
-    addGog(out);
-    addUbisoft(out);
+    if (searchInstalled) {
+        addSteam(out);
+        const QString epic = win::regString(HKEY_CURRENT_USER, "Software\\Epic Games\\EpicGamesLauncher", "AppDataPath").value_or(QString());
+        out << epicGames(win::expandEnv("%ProgramData%") + "/Epic/EpicGamesLauncher/Data/Manifests",
+                         QFileInfo::exists(epic + "/installations.jsonl") ? epic : win::expandEnv("%LOCALAPPDATA%") + "/com.epicgames.eglv2");
+        addGog(out);
+        addUbisoft(out);
+        addRoblox(out);
+    }
     for (const auto& r : m_db.query("SELECT * FROM games")) {
         const QString exe = normal(r["exe"].toString());
         out << Game{r["id"].toString(), r["name"].toString(), "Manuell", QFileInfo(exe).path(), exe};

@@ -33,6 +33,8 @@ private:
 /// Reine Namens- und Pfadregel, ohne Systemzugriff testbar. Leerer Text = nicht geschuetzt.
 QString protectionReason(const QString& exeName, const QString& path, const QString& windowsDir);
 bool isAntiCheat(const QString& exeName);
+/// Spiele, deren Anti-Cheat im Spielprozess selbst steckt. Ihre Prioritaet bleibt unangetastet.
+bool hasOwnAntiCheat(const QString& exeName);
 quint64 processCreationTime(quint32 pid);
 quint32 foregroundPid();
 /// Schickt den Fenstern WM_CLOSE. Das Programm darf nachfragen oder ablehnen.

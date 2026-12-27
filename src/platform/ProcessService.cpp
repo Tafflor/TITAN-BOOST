@@ -47,6 +47,8 @@ bool isAntiCheat(const QString& exe) {
     return s.contains(exe.toLower());
 }
 
+bool hasOwnAntiCheat(const QString& exe) { return !exe.compare("RobloxPlayerBeta.exe", Qt::CaseInsensitive); }
+
 QString protectionReason(const QString& exeName, const QString& path, const QString& windowsDirectory) {
     const QString n = exeName.toLower();
     if (isAntiCheat(n)) return "Anti-Cheat";
